@@ -13,6 +13,16 @@ alter table public.reviews enable row level security;
 create policy "Profiles visible to signed in users" on public.profiles for select to authenticated using (true);
 create policy "Users create own profile" on public.profiles for insert to authenticated with check (id = auth.uid());
 create policy "Users update own profile" on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+-- A user may update profile details, but role changes must be performed by a trusted administrator.
+create function public.prevent_profile_role_change() returns trigger language plpgsql as $$
+begin
+  if new.role <> old.role then
+    raise exception 'Profile roles cannot be changed through the client API';
+  end if;
+  return new;
+end;
+$$;
+create trigger prevent_profile_role_change before update on public.profiles for each row execute function public.prevent_profile_role_change();
 create policy "Approved salons are public; owners see own" on public.salons for select using (is_approved or owner_id = auth.uid());
 create policy "Owners create own salons" on public.salons for insert to authenticated with check (owner_id = auth.uid() and exists(select 1 from public.profiles p where p.id = auth.uid() and p.role in ('owner','admin')));
 create policy "Owners update own salons" on public.salons for update to authenticated using (owner_id = auth.uid()) with check (owner_id = auth.uid());
