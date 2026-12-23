@@ -19,11 +19,12 @@ The current interface runs in demo mode with browser localStorage and seeded sal
 
 ## Features
 
-- Search by salon, neighborhood, service; city/service filters and rating/price sorting.
-- Salon cards with services, ratings, location, price and favorites.
-- Booking flow and customer bookings view.
-- Salon owner demo onboarding.
-- Responsive desktop/mobile layout and Bulgarian content.
+- Separate pages for salon discovery, each salon profile, booking, saved demo bookings, and salon owner demo onboarding.
+- Search by salon, neighborhood, or service; city/category filters and name/price sorting.
+- Salon profiles show sample service menus, prices, opening hours, location, and gallery images.
+- Booking selection updates a summary and stores demo bookings in this browser.
+- Responsive layouts for desktop and small mobile screens, with keyboard focus styles and reduced-motion support.
+- The catalog currently contains fictional demo salons, sample prices, images, and appointment slots. It does not claim verified businesses, reviews, or real-time availability.
 
 ## Technology notes for the diploma project
 
