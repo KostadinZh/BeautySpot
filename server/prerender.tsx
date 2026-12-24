@@ -53,6 +53,11 @@ export function prerender(
           publicPaths: publicPages.map((p) => p.path),
         }),
       );
+      // Private routes use a neutral application shell on static hosts.
+      await writeFile(
+        "dist/__app.html",
+        base.replace("</head>", '<meta name="robots" content="noindex,nofollow"/></head>'),
+      );
       for (const page of publicPages) {
         const canonical = origin
           ? `<link rel="canonical" href="${escape(origin + page.path)}"/>`

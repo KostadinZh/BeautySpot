@@ -6,9 +6,15 @@ import { siteOrigin } from "./src/seo";
 import { prerender } from "./server/prerender";
 export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  const origin = siteOrigin(env.SITE_URL);
+  // Preview deployments must stay out of search results even if a production
+  // SITE_URL was accidentally copied into their environment.
+  const previewDeployment = process.env.VERCEL_ENV === "preview";
+  const origin = siteOrigin(previewDeployment ? "" : env.SITE_URL);
   const url = env.VITE_SUPABASE_URL || "";
   const key = env.VITE_SUPABASE_ANON_KEY || "";
+  if (previewDeployment && (url || key) && process.env.ALLOW_PREVIEW_SUPABASE !== "1") {
+    throw new Error("Preview Supabase access requires ALLOW_PREVIEW_SUPABASE=1 and a separate staging project.");
+  }
   if ((url || key) && !isPublicSupabaseConfig(url, key)) {
     throw new Error(
       "Supabase requires a valid HTTPS URL and a publishable/anon key. Never use a secret or service-role key.",

@@ -21,7 +21,7 @@ const mime = {
   ".ico": "image/x-icon",
 };
 const privatePath =
-  /^\/(?:account|reset-password|profile|my-bookings|favorites|for-salons|owner\/dashboard|book\/[^/]+|salon\/demo-\d+)\/?$/;
+  /^\/(?:account|reset-password|profile|my-bookings|favorites|for-salons|owner\/dashboard|book\/[^/]+|salon\/demo-[0-9]{10,16})\/?$/;
 const notFound =
   '<!doctype html><html lang="bg"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Страницата не е намерена — BeautySpot</title><main><h1>Страницата не е намерена</h1><p>Потърси салон или се върни към началото.</p><form action="/"><label>Търсене <input name="q"></label><button>Търси</button></form><p><a href="/">Начало</a> · <a href="/my-bookings">Моите часове</a></p></main></html>';
 
@@ -125,7 +125,7 @@ export function createAppServer({
       if (
         clean.startsWith("/book/") &&
         !config?.publicPaths?.includes("/salon/" + clean.slice(6)) &&
-        !/^\/book\/demo-\d+$/.test(clean)
+        !/^\/book\/demo-[0-9]{10,16}$/.test(clean)
       ) {
         send(404, "text/html; charset=utf-8", notFound);
         return;

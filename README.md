@@ -36,6 +36,8 @@ npm run check
 
 This runs TypeScript, ESLint, automated tests and the production build. Run `npm start` after building to use the production HTTP server. Set `SITE_URL` to the real HTTPS origin at build time for public indexing. See [Deployment and recovery](docs/operations.md) for deployment requirements.
 
+For a hosted test deployment, follow [Vercel test hosting](docs/vercel-preview.md).
+
 ## Features and limits
 
 - Search, filter and sort the demo salon catalog, inspect services and save favorites.
