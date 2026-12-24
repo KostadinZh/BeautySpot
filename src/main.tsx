@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   BrowserRouter,
@@ -38,149 +38,37 @@ import {
   X,
 } from "lucide-react";
 import { storage, supabase } from "./data";
-import { asDate, availableSlots, type Booking } from "./booking";
+import {
+  asDate,
+  availableSlots,
+  calendarDays,
+  sofiaInstant,
+  type Booking,
+} from "./booking";
 import { useCustomerData } from "./useCustomerData";
+import { validPassword, isAgeEligible } from "./security";
+import { LegalPage, TERMS_VERSION, PRIVACY_VERSION } from "./legal";
+import { usePageMetadata } from "./usePageMetadata";
+import {
+  analyticsAllowed,
+  setAnalyticsConsent,
+  recordEvent,
+  finishPendingSignup,
+} from "./analytics";
+import { Turnstile } from "@marsidev/react-turnstile";
+import "@fontsource/dm-sans/latin-400.css";
+import "@fontsource/dm-sans/latin-500.css";
+import "@fontsource/dm-sans/latin-600.css";
+import "@fontsource/dm-sans/latin-700.css";
+import "@fontsource/playfair-display/400.css";
+import "@fontsource/playfair-display/500.css";
+import "@fontsource/playfair-display/600.css";
+import "@fontsource/playfair-display/700.css";
 import type { User } from "@supabase/supabase-js";
 import "./style.css";
 
-type Service = { name: string; duration: number; price: number };
-type Salon = {
-  id: string;
-  name: string;
-  area: string;
-  city: string;
-  category: string;
-  description: string;
-  image: string;
-  gallery: string[];
-  services: Service[];
-  hours: string;
-  phone: string;
-};
-const demoSalons: Salon[] = [
-  {
-    id: "atelier-no8",
-    name: "Atelier No. 8",
-    area: "Капана",
-    city: "Пловдив",
-    category: "Коса",
-    description:
-      "Спокойно студио за подстригване, цвят и стайлинг. Този профил съдържа примерни данни за демонстрация.",
-    image: "/images/photo-1560066984-138dadb4c035.jpg",
-    gallery: [
-      "/images/photo-1522337360788-8b13dee7a37e.jpg",
-      "/images/photo-1521590832167-7bcbfaa6381f.jpg",
-    ],
-    services: [
-      { name: "Дамско подстригване", duration: 45, price: 25 },
-      { name: "Боядисване", duration: 120, price: 55 },
-      { name: "Стайлинг", duration: 40, price: 20 },
-    ],
-    hours: "09:00 – 19:00",
-    phone: "+359 888 000 001",
-  },
-  {
-    id: "maison-beaute",
-    name: "Maison de Beauté",
-    area: "Център",
-    city: "Пловдив",
-    category: "Маникюр",
-    description:
-      "Примерен профил на студио за маникюр и педикюр. Информацията и цените са демонстрационни.",
-    image: "/images/photo-1604654894610-df63bc536371.jpg",
-    gallery: [
-      "/images/photo-1610992015732-2449b76344bc.jpg",
-      "/images/photo-1516975080664-ed2fc6a32937.jpg",
-    ],
-    services: [
-      { name: "Маникюр с гел лак", duration: 60, price: 18 },
-      { name: "Педикюр", duration: 60, price: 22 },
-      { name: "Ноктопластика", duration: 90, price: 32 },
-    ],
-    hours: "10:00 – 20:00",
-    phone: "+359 888 000 002",
-  },
-  {
-    id: "studio-olive",
-    name: "Studio Olive",
-    area: "Тракия",
-    city: "Пловдив",
-    category: "Грижа за лице",
-    description: "Примерен профил за козметични грижи и релаксиращи процедури.",
-    image: "/images/photo-1570172619644-dfd03ed5d881.jpg",
-    gallery: [
-      "/images/photo-1540555700478-4be289fbecef.jpg",
-      "/images/photo-1512290923902-8a9f81dc236c.jpg",
-    ],
-    services: [
-      { name: "Почистване на лице", duration: 60, price: 32 },
-      { name: "Релаксиращ масаж", duration: 50, price: 28 },
-      { name: "Хидратираща терапия", duration: 45, price: 24 },
-    ],
-    hours: "09:30 – 18:30",
-    phone: "+359 888 000 003",
-  },
-  {
-    id: "luna-room",
-    name: "Luna Beauty Room",
-    area: "Кършияка",
-    city: "Пловдив",
-    category: "Вежди и мигли",
-    description: "Примерен профил за оформяне на вежди и грижа за мигли.",
-    image: "/images/photo-1516975080664-ed2fc6a32937.jpg",
-    gallery: [
-      "/images/photo-1512496015851-a90fb38ba796.jpg",
-      "/images/photo-1487412720507-e7ab37603c6f.jpg",
-    ],
-    services: [
-      { name: "Оформяне на вежди", duration: 30, price: 15 },
-      { name: "Ламиниране на мигли", duration: 55, price: 28 },
-      { name: "Боядисване на вежди", duration: 20, price: 10 },
-    ],
-    hours: "10:00 – 19:00",
-    phone: "+359 888 000 004",
-  },
-  {
-    id: "hair-lab",
-    name: "The Hair Lab",
-    area: "Център",
-    city: "София",
-    category: "Коса",
-    description: "Примерен софийски профил с услуги за коса и цвят.",
-    image: "/images/photo-1521590832167-7bcbfaa6381f.jpg",
-    gallery: [
-      "/images/photo-1522337360788-8b13dee7a37e.jpg",
-      "/images/photo-1560066984-138dadb4c035.jpg",
-    ],
-    services: [
-      { name: "Подстригване", duration: 50, price: 35 },
-      { name: "Балеаж", duration: 180, price: 100 },
-      { name: "Кератинова терапия", duration: 120, price: 79 },
-    ],
-    hours: "09:00 – 20:00",
-    phone: "+359 888 000 005",
-  },
-  {
-    id: "nude-nail",
-    name: "Nude Nail Atelier",
-    area: "Лозенец",
-    city: "София",
-    category: "Маникюр",
-    description: "Примерен профил за маникюр с изчистен дизайн.",
-    image: "/images/photo-1610992015732-2449b76344bc.jpg",
-    gallery: [
-      "/images/photo-1604654894610-df63bc536371.jpg",
-      "/images/photo-1516975080664-ed2fc6a32937.jpg",
-    ],
-    services: [
-      { name: "Маникюр", duration: 55, price: 22 },
-      { name: "Дизайн на нокти", duration: 20, price: 7 },
-      { name: "SPA педикюр", duration: 70, price: 30 },
-    ],
-    hours: "09:00 – 19:30",
-    phone: "+359 888 000 006",
-  },
-];
+import { demoSalons, type Salon } from "./catalog";
+
 const categories = [
   "Всички услуги",
   "Коса",
@@ -208,7 +96,8 @@ function useSalons() {
   useEffect(() => storage.set("salons_v2", salons), [salons]);
   return [salons, setSalons] as const;
 }
-function App() {
+export function App() {
+  usePageMetadata();
   const [salons, setSalons] = useSalons();
   const [menuOpen, setMenuOpen] = useState(false);
   const [reminders, setReminders] = useState<boolean>(() =>
@@ -225,6 +114,8 @@ function App() {
     setFavorites,
     syncStatus,
     retrySync,
+    resolveConflict,
+    conflictData,
   } = useCustomerData(user);
   const location = useLocation();
   useEffect(() => {
@@ -241,9 +132,7 @@ function App() {
       const seen = storage.get<string[]>("reminder_seen_v2", []);
       const now = Date.now();
       for (const booking of bookings) {
-        const at = new Date(
-          booking.date + "T" + booking.time + ":00",
-        ).getTime();
+        const at = sofiaInstant(booking.date, booking.time).getTime();
         if (
           at > now &&
           at - now <= 15 * 60 * 1000 &&
@@ -273,14 +162,29 @@ function App() {
   useEffect(() => {
     if (!supabase) return;
     let alive = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (alive) setUser(data.session?.user ?? null);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (alive) setUser(data.session?.user ?? null);
+      })
+      .catch(() => {
+        if (alive) setUser(null);
+      });
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) =>
-      setUser(session?.user ?? null),
-    );
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      setUser(session?.user ?? null);
+      if (session?.user)
+        window.setTimeout(() => finishPendingSignup(session.user.id), 0);
+      if (event === "PASSWORD_RECOVERY") {
+        try {
+          sessionStorage.setItem("beautyspot:recovery", "1");
+        } catch {
+          /* Optional marker. */
+        }
+        window.location.replace("/reset-password");
+      }
+    });
     return () => {
       alive = false;
       subscription.unsubscribe();
@@ -288,13 +192,16 @@ function App() {
   }, []);
   if (user && syncStatus === "loading") {
     return (
-      <main className="not-found" role="status">
+      <main id="main-content" tabIndex={-1} className="not-found" role="status">
         <p>Зареждам данните на профила…</p>
       </main>
     );
   }
   return (
     <>
+      <a className="skip-link" href="#main-content">
+        Към основното съдържание
+      </a>
       <Header
         count={bookings.length}
         menuOpen={menuOpen}
@@ -303,10 +210,16 @@ function App() {
         toggleTheme={() => setTheme(theme === "light" ? "dark" : "light")}
         user={user}
       />
-      <div className="demo-note">
+      <aside className="demo-note" aria-label="Информация за демо режима">
         <Sparkles size={14} /> Каталогът и цените са примерни · записите без
         акаунт се пазят в този браузър
-      </div>
+      </aside>
+      {syncStatus === "conflict" && (
+        <div className="demo-note" role="alert">
+          Данните са променени на друго устройство.{" "}
+          <Link to="/profile">Прегледай синхронизацията</Link>
+        </div>
+      )}
       <Routes>
         <Route
           path="/"
@@ -333,7 +246,12 @@ function App() {
         <Route
           path="/my-bookings"
           element={
-            <BookingsPage bookings={bookings} setBookings={setBookings} />
+            <BookingsPage
+              key={user?.id || "guest"}
+              userId={user?.id}
+              bookings={bookings}
+              setBookings={setBookings}
+            />
           }
         />
         <Route
@@ -346,6 +264,10 @@ function App() {
             />
           }
         />
+        <Route path="/legal/privacy" element={<LegalPage kind="privacy" />} />
+        <Route path="/legal/terms" element={<LegalPage kind="terms" />} />
+        <Route path="/legal/cookies" element={<LegalPage kind="cookies" />} />
+        <Route path="/legal/refunds" element={<LegalPage kind="refunds" />} />
         <Route
           path="/for-salons"
           element={<OwnerPage salons={salons} setSalons={setSalons} />}
@@ -363,6 +285,7 @@ function App() {
           }
         />
         <Route path="/account" element={<AccountPage user={user} />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route
           path="/profile"
           element={
@@ -373,6 +296,8 @@ function App() {
               setReminders={setReminders}
               syncStatus={syncStatus}
               retrySync={retrySync}
+              resolveConflict={resolveConflict}
+              conflictData={conflictData}
             />
           }
         />
@@ -410,7 +335,11 @@ function Header({
             <i>.</i>
           </span>
         </Link>
-        <nav className={"main-nav " + (menuOpen ? "is-open" : "")}>
+        <nav
+          id="main-navigation"
+          aria-label="Основна навигация"
+          className={"main-nav " + (menuOpen ? "is-open" : "")}
+        >
           <NavLink to="/" end>
             Открий салон
           </NavLink>
@@ -447,6 +376,8 @@ function Header({
           </button>
           <button
             className="menu-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="main-navigation"
             aria-label={menuOpen ? "Затвори меню" : "Отвори меню"}
             onClick={() => setMenuOpen(!menuOpen)}
           >
@@ -495,7 +426,13 @@ function Discover({
     [salons, category, city, query, sort],
   );
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="discover-page">
+      <a
+        className="mobile-discover-cta button button-primary"
+        href="#directory"
+      >
+        Разгледай салоните <ArrowDown size={16} />
+      </a>
       <section className="hero-shell">
         <div className="hero-copy">
           <span className="eyebrow">BEAUTYSPOT · ПЛОВДИВ И СОФИЯ</span>
@@ -739,7 +676,7 @@ function FavoritesPage({
 }) {
   const saved = salons.filter((salon) => favorites.includes(salon.id));
   return (
-    <main className="bookings-page">
+    <main id="main-content" tabIndex={-1} className="bookings-page">
       <div className="section-wrap">
         <div className="section-head">
           <div>
@@ -785,7 +722,7 @@ function SalonPage({ salons }: { salons: Salon[] }) {
   if (!salon) return <NotFound />;
   const from = Math.min(...salon.services.map((s) => s.price));
   return (
-    <main className="detail-page">
+    <main id="main-content" tabIndex={-1} className="detail-page">
       <div className="detail-container">
         <Link to="/" className="back-link">
           <ArrowLeft size={16} />
@@ -892,7 +829,18 @@ function SalonPage({ salons }: { salons: Salon[] }) {
     </main>
   );
 }
-function BookingPage({
+function BookingPage(props: {
+  salons: Salon[];
+  bookings: Booking[];
+  setBookings: React.Dispatch<React.SetStateAction<Booking[]>>;
+  user: User | null;
+}) {
+  const { id } = useParams();
+  return (
+    <BookingPageInner key={`${id}:${props.user?.id || "guest"}`} {...props} />
+  );
+}
+function BookingPageInner({
   salons,
   bookings,
   setBookings,
@@ -907,15 +855,43 @@ function BookingPage({
   const salon = salons.find((s) => s.id === id);
   const [params] = useSearchParams();
   const today = new Date();
-  const [date, setDate] = useState(asDate(today));
+  const days = calendarDays(today, 7);
+  const draftKey = `booking_draft_v1:${user?.id || "guest"}:${id}`;
+  const [draft] = useState(() => {
+    const saved = storage.get<{
+      date: string;
+      service: string;
+      time: string;
+      savedAt: number;
+    } | null>(draftKey, null);
+    return saved &&
+      Date.now() - saved.savedAt < 7 * 86400000 &&
+      days.includes(saved.date) &&
+      salon?.services.some((s) => s.name === saved.service)
+      ? saved
+      : null;
+  });
+  const [date, setDate] = useState(draft?.date || asDate(today));
   const [serviceName, setServiceName] = useState(
-    salon?.services.find((service) => service.name === params.get("service"))
-      ?.name ||
+    draft?.service ||
+      salon?.services.find((service) => service.name === params.get("service"))
+        ?.name ||
       salon?.services[0]?.name ||
       "",
   );
-  const [time, setTime] = useState("");
+  const [time, setTime] = useState(draft?.time || "");
   const [done, setDone] = useState(false);
+  const [slotError, setSlotError] = useState("");
+  const submitted = useRef(false);
+  useEffect(() => {
+    if (!done)
+      storage.set(draftKey, {
+        date,
+        service: serviceName,
+        time,
+        savedAt: Date.now(),
+      });
+  }, [date, serviceName, time, done, draftKey]);
   if (!salon) return <NotFound />;
   const salonData = salon;
   const service =
@@ -930,13 +906,9 @@ function BookingPage({
     bookings,
     now: today,
   });
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setDate(today.getDate() + i);
-    return d;
-  });
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitted.current) return;
     if (
       !time ||
       !availableSlots({
@@ -949,6 +921,7 @@ function BookingPage({
       }).includes(time)
     ) {
       setTime("");
+      setSlotError("Часът вече не е наличен. Избери друг примерен час.");
       return;
     }
     const booking: Booking = {
@@ -962,11 +935,14 @@ function BookingPage({
       duration: service.duration,
       createdAt: new Date().toISOString(),
     };
+    submitted.current = true;
     setBookings((old) => [booking, ...old]);
+    if (user) void recordEvent(user.id, "demo_booking");
     setDone(true);
+    storage.remove(draftKey);
   }
   return (
-    <main className="booking-page">
+    <main id="main-content" tabIndex={-1} className="booking-page">
       <div className="booking-container">
         <Link to={`/salon/${salon.id}`} className="back-link">
           <ArrowLeft size={16} />
@@ -1062,19 +1038,27 @@ function BookingPage({
                   {days.map((day) => (
                     <button
                       type="button"
-                      className={`date-choice ${date === asDate(day) ? "selected" : ""}`}
-                      key={asDate(day)}
+                      className={`date-choice ${date === day ? "selected" : ""}`}
+                      key={day}
+                      aria-pressed={date === day}
                       onClick={() => {
-                        setDate(asDate(day));
+                        setDate(day);
                         setTime("");
+                        setSlotError("");
                       }}
                     >
                       <small>
-                        {day.toLocaleDateString("bg-BG", { weekday: "short" })}
+                        {new Date(day + "T12:00:00Z").toLocaleDateString(
+                          "bg-BG",
+                          { weekday: "short", timeZone: "Europe/Sofia" },
+                        )}
                       </small>
-                      <b>{day.getDate()}</b>
+                      <b>{Number(day.slice(-2))}</b>
                       <small>
-                        {day.toLocaleDateString("bg-BG", { month: "short" })}
+                        {new Date(day + "T12:00:00Z").toLocaleDateString(
+                          "bg-BG",
+                          { month: "short", timeZone: "Europe/Sofia" },
+                        )}
                       </small>
                     </button>
                   ))}
@@ -1084,8 +1068,12 @@ function BookingPage({
                     <button
                       type="button"
                       key={slot}
+                      aria-pressed={time === slot}
                       className={`time-choice ${time === slot ? "selected" : ""}`}
-                      onClick={() => setTime(slot)}
+                      onClick={() => {
+                        setTime(slot);
+                        setSlotError("");
+                      }}
                     >
                       {slot}
                     </button>
@@ -1097,6 +1085,11 @@ function BookingPage({
                     </p>
                   )}
                 </div>
+                {slotError && (
+                  <p className="form-message" role="alert">
+                    {slotError}
+                  </p>
+                )}
                 <button
                   disabled={!time}
                   className="button button-primary booking-submit"
@@ -1161,7 +1154,8 @@ function toIcsDate(value: Date) {
     .replace(/\.\d{3}Z$/, "Z");
 }
 function addCalendarEvent(booking: Booking) {
-  const start = new Date(booking.date + "T" + booking.time + ":00");
+  const start = sofiaInstant(booking.date, booking.time);
+  if (!Number.isFinite(start.getTime())) return;
   const end = new Date(start.getTime() + booking.duration * 60000);
   const escape = (value: string) =>
     value
@@ -1196,28 +1190,31 @@ function addCalendarEvent(booking: Booking) {
 function BookingsPage({
   bookings,
   setBookings,
+  userId,
 }: {
   bookings: Booking[];
   setBookings: React.Dispatch<React.SetStateAction<Booking[]>>;
+  userId?: string;
 }) {
   const sorted = [...bookings].sort(
     (a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time),
   );
+  const reviewKey = "reviews_v2:" + (userId || "guest");
   const [reviews, setReviews] = useState<Record<string, number>>(() =>
-    storage.get("reviews_v2", {}),
+    storage.get(reviewKey, userId ? {} : storage.get("reviews_v2", {})),
   );
   const [ratingFor, setRatingFor] = useState<string | null>(null);
   function rate(id: string, value: number) {
     const next = { ...reviews, [id]: value };
     setReviews(next);
-    storage.set("reviews_v2", next);
+    storage.set(reviewKey, next);
     setRatingFor(null);
   }
   function ended(b: Booking) {
-    return new Date(b.date + "T" + b.time + ":00").getTime() < Date.now();
+    return sofiaInstant(b.date, b.time).getTime() < Date.now();
   }
   return (
-    <main className="bookings-page">
+    <main id="main-content" tabIndex={-1} className="bookings-page">
       <div className="bookings-container">
         <span className="eyebrow">ЛИЧНО ПРОСТРАНСТВО</span>
         <div className="section-head">
@@ -1377,7 +1374,7 @@ function OwnerPage({
     setTimeout(() => navigate(`/salon/${slug}`), 900);
   }
   return (
-    <main className="owner-page">
+    <main id="main-content" tabIndex={-1} className="owner-page">
       <div className="owner-container">
         <div className="owner-copy">
           <span className="eyebrow">BEAUTYSPOT ЗА САЛОНИ</span>
@@ -1493,30 +1490,85 @@ function accountError(error: unknown): string {
   return "Заявката не успя. Провери данните и опитай отново.";
 }
 function AccountPage({ user }: { user: User | null }) {
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register" | "reset">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  const [captcha, setCaptcha] = useState("");
+  const [captchaVersion, setCaptchaVersion] = useState(0);
+  const [accepted, setAccepted] = useState(false);
+  const [analyticsOptIn, setAnalyticsOptIn] = useState(false);
+  const [birthMonth, setBirthMonth] = useState("");
+  const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined;
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (submitting.current) return;
     setMessage("");
+    if (
+      !email.trim() ||
+      (mode !== "reset" && !validPassword(password)) ||
+      (mode === "register" && !name.trim())
+    ) {
+      setMessage(
+        "Въведи валиден имейл, име при регистрация и парола от 8 до 128 знака, която не съдържа само интервали.",
+      );
+      return;
+    }
+    if (mode === "register" && (!accepted || !isAgeEligible(birthMonth))) {
+      setMessage(
+        "За регистрация са нужни приемане на условията и навършени 14 години. За по-малки лица е необходима отделна процедура с родител.",
+      );
+      return;
+    }
     if (!supabase) {
       setMessage(
         "Входът изисква конфигуриран Supabase проект. Демо резервациите могат да се ползват без акаунт.",
       );
       return;
     }
+    if (siteKey && !captcha) {
+      setMessage("Завърши проверката за сигурност и опитай отново.");
+      return;
+    }
+    submitting.current = true;
     setBusy(true);
     try {
-      if (mode === "register") {
+      if (mode === "reset") {
+        const { error } = await supabase.auth.resetPasswordForEmail(
+          email.trim(),
+          {
+            redirectTo: window.location.origin + "/reset-password",
+            captchaToken: captcha || undefined,
+          },
+        );
+        if (error) throw error;
+        setMessage(
+          "Ако адресът е регистриран, ще получиш имейл за възстановяване.",
+        );
+      } else if (mode === "register") {
         const { data, error } = await supabase.auth.signUp({
-          email,
+          email: email.trim(),
           password,
-          options: { data: { full_name: name } },
+          options: {
+            data: {
+              full_name: name.trim(),
+              terms_version: TERMS_VERSION,
+              privacy_version: PRIVACY_VERSION,
+              terms_accepted: true,
+              age_eligible: true,
+            },
+            captchaToken: captcha || undefined,
+          },
         });
         if (error) throw error;
+        if (analyticsOptIn && data.user) {
+          setAnalyticsConsent(data.user.id, true);
+          if (data.session) void recordEvent(data.user.id, "sign_up");
+          else storage.set("analytics_pending_v1", data.user.id);
+        }
         setMessage(
           data.session
             ? "Акаунтът е създаден."
@@ -1524,8 +1576,9 @@ function AccountPage({ user }: { user: User | null }) {
         );
       } else {
         const { error } = await supabase.auth.signInWithPassword({
-          email,
+          email: email.trim(),
           password,
+          options: { captchaToken: captcha || undefined },
         });
         if (error) throw error;
         setMessage("Влезе успешно.");
@@ -1533,7 +1586,10 @@ function AccountPage({ user }: { user: User | null }) {
     } catch (error) {
       setMessage(accountError(error));
     } finally {
+      submitting.current = false;
       setBusy(false);
+      setCaptcha("");
+      setCaptchaVersion((version) => version + 1);
     }
   }
   async function signOut() {
@@ -1547,7 +1603,7 @@ function AccountPage({ user }: { user: User | null }) {
   }
   if (user)
     return (
-      <main className="account-page">
+      <main id="main-content" tabIndex={-1} className="account-page">
         <section className="account-card">
           <div className="account-avatar">
             <UserRound />
@@ -1574,10 +1630,16 @@ function AccountPage({ user }: { user: User | null }) {
       </main>
     );
   return (
-    <main className="account-page">
+    <main id="main-content" tabIndex={-1} className="account-page">
       <section className="account-card">
         <span className="eyebrow">BEAUTYSPOT АКАУНТ</span>
-        <h1>{mode === "login" ? "Вход в профила." : "Създай профил."}</h1>
+        <h1>
+          {mode === "login"
+            ? "Вход в профила."
+            : mode === "reset"
+              ? "Възстанови паролата."
+              : "Създай профил."}
+        </h1>
         <p>Можеш да разглеждаш и правиш демо записи и без акаунт.</p>
         <div className="auth-tabs">
           <button
@@ -1585,6 +1647,7 @@ function AccountPage({ user }: { user: User | null }) {
             onClick={() => {
               setMode("login");
               setMessage("");
+              setAccepted(false);
             }}
           >
             Вход
@@ -1594,6 +1657,7 @@ function AccountPage({ user }: { user: User | null }) {
             onClick={() => {
               setMode("register");
               setMessage("");
+              setAccepted(false);
             }}
           >
             Регистрация
@@ -1601,16 +1665,31 @@ function AccountPage({ user }: { user: User | null }) {
         </div>
         <form onSubmit={submit}>
           {mode === "register" && (
-            <label>
-              Име
-              <input
-                required
-                maxLength={70}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                autoComplete="name"
-              />
-            </label>
+            <>
+              <label>
+                Име
+                <input
+                  required
+                  maxLength={70}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  autoComplete="name"
+                />
+              </label>
+              <label>
+                Месец и година на раждане
+                <input
+                  type="month"
+                  required
+                  value={birthMonth}
+                  onChange={(e) => setBirthMonth(e.target.value)}
+                />
+              </label>
+              <small>
+                Проверката е по заявени данни. За регистрация са нужни навършени
+                14 години.
+              </small>
+            </>
           )}
           <label>
             Имейл
@@ -1622,24 +1701,102 @@ function AccountPage({ user }: { user: User | null }) {
               autoComplete="email"
             />
           </label>
-          <label>
-            Парола
-            <input
-              required
-              type="password"
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete={
-                mode === "login" ? "current-password" : "new-password"
-              }
+          {mode !== "reset" && (
+            <>
+              <label>
+                Парола
+                <input
+                  required
+                  type="password"
+                  minLength={8}
+                  maxLength={128}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={
+                    mode === "login" ? "current-password" : "new-password"
+                  }
+                />
+              </label>
+              <small>
+                Паролата трябва да е от 8 до 128 знака и да не съдържа само
+                интервали.
+              </small>
+            </>
+          )}
+          {mode === "register" && (
+            <label className="legal-check">
+              <input
+                type="checkbox"
+                required
+                checked={accepted}
+                onChange={(e) => setAccepted(e.target.checked)}
+              />
+              <span>
+                Приемам{" "}
+                <Link to="/legal/terms" target="_blank" rel="noopener">
+                  общите условия
+                </Link>{" "}
+                и се запознах с{" "}
+                <Link to="/legal/privacy" target="_blank" rel="noopener">
+                  информацията за поверителност
+                </Link>
+                .
+              </span>
+            </label>
+          )}
+          {mode === "register" && (
+            <label className="legal-check">
+              <input
+                type="checkbox"
+                checked={analyticsOptIn}
+                onChange={(e) => setAnalyticsOptIn(e.target.checked)}
+              />
+              <span>
+                По желание разрешавам общи броячи за регистрация и демо записи.
+                Мога да изключа това от профила.
+              </span>
+            </label>
+          )}
+          {supabase && siteKey && (
+            <Turnstile
+              key={captchaVersion}
+              siteKey={siteKey}
+              options={{ language: "bg" }}
+              onSuccess={setCaptcha}
+              onExpire={() => setCaptcha("")}
+              onError={() => {
+                setCaptcha("");
+                setMessage(
+                  "Проверката за сигурност не успя. Презареди страницата.",
+                );
+              }}
             />
-          </label>
+          )}
           <button className="button button-primary full" disabled={busy}>
-            {busy ? "Изчакване…" : mode === "login" ? "Влез" : "Създай профил"}{" "}
+            {busy
+              ? "Изчакване…"
+              : mode === "login"
+                ? "Влез"
+                : mode === "reset"
+                  ? "Изпрати връзка"
+                  : "Създай профил"}{" "}
             <ArrowRight size={16} />
           </button>
         </form>
+        {mode !== "register" && (
+          <button
+            className="text-link"
+            type="button"
+            onClick={() => {
+              setMode(mode === "reset" ? "login" : "reset");
+              setMessage("");
+              setCaptcha("");
+              setCaptchaVersion((v) => v + 1);
+            }}
+          >
+            {mode === "reset" ? "Обратно към входа" : "Забравена парола?"}
+          </button>
+        )}
         {message && (
           <p className="form-message" role="status">
             {message}
@@ -1653,6 +1810,211 @@ function AccountPage({ user }: { user: User | null }) {
     </main>
   );
 }
+function ResetPasswordPage() {
+  const [password, setPassword] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [allowed, setAllowed] = useState(() => {
+    try {
+      return sessionStorage.getItem("beautyspot:recovery") === "1";
+    } catch {
+      return false;
+    }
+  });
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!supabase || busy || !allowed) return;
+    if (!validPassword(password) || password !== confirmation) {
+      setMessage(
+        "Въведи еднакви пароли от 8 до 128 знака, без само интервали.",
+      );
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) throw error;
+      try {
+        sessionStorage.removeItem("beautyspot:recovery");
+      } catch {
+        /* Optional marker. */
+      }
+      setAllowed(false);
+      setPassword("");
+      setConfirmation("");
+      setMessage("Паролата е променена.");
+    } catch (error) {
+      setMessage(accountError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <main id="main-content" tabIndex={-1} className="account-page">
+      <section className="account-card">
+        <h1>Възстановяване на парола.</h1>
+        {allowed ? (
+          <form onSubmit={submit}>
+            <label>
+              Нова парола
+              <input
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                maxLength={128}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </label>
+            <label>
+              Повтори паролата
+              <input
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                maxLength={128}
+                value={confirmation}
+                onChange={(e) => setConfirmation(e.target.value)}
+              />
+            </label>
+            <button className="button button-primary" disabled={busy}>
+              {busy ? "Изчакване…" : "Промени паролата"}
+            </button>
+          </form>
+        ) : (
+          <p>
+            Използвай връзката от имейла за възстановяване или поискай нова.
+          </p>
+        )}
+        {message && <p role="status">{message}</p>}
+        <Link to="/account" className="text-link">
+          Към профила
+        </Link>
+      </section>
+    </main>
+  );
+}
+function DeleteAccount({ user }: { user: User }) {
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
+  const [captcha, setCaptcha] = useState("");
+  const [captchaVersion, setCaptchaVersion] = useState(0);
+  const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined;
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!supabase || !user.email || pending.current || confirm !== "ИЗТРИЙ")
+      return;
+    if (siteKey && !captcha) {
+      setMessage("Завърши проверката за сигурност.");
+      return;
+    }
+    pending.current = true;
+    setBusy(true);
+    setMessage("");
+    try {
+      const { error: loginError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password,
+        options: { captchaToken: captcha || undefined },
+      });
+      if (loginError) throw loginError;
+      const { error } = await supabase.rpc("delete_own_account");
+      if (error) {
+        setMessage(
+          "Изтриването не е възможно. Ако имаш реални записи или салон, е необходим преглед от поддръжката.",
+        );
+        return;
+      }
+      storage.removeAccount(user.id);
+      await supabase.auth.signOut({ scope: "local" });
+      setPassword("");
+      setConfirm("");
+      setMessage("Акаунтът е изтрит.");
+    } catch (error) {
+      setMessage(accountError(error));
+    } finally {
+      pending.current = false;
+      setBusy(false);
+      setCaptcha("");
+      setCaptchaVersion((v) => v + 1);
+    }
+  }
+  return (
+    <section className="profile-panel">
+      <h2>Изтриване на акаунт</h2>
+      <p>
+        Това действие е необратимо. За да продължиш, потвърди с паролата си и
+        напиши ИЗТРИЙ.
+      </p>
+      <form onSubmit={submit}>
+        <label>
+          Парола
+          <input
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </label>
+        <label>
+          Потвърждение
+          <input
+            required
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
+        </label>
+        {siteKey && (
+          <Turnstile
+            key={captchaVersion}
+            siteKey={siteKey}
+            options={{ language: "bg" }}
+            onSuccess={setCaptcha}
+            onExpire={() => setCaptcha("")}
+            onError={() => setCaptcha("")}
+          />
+        )}
+        <button
+          className="button button-secondary"
+          disabled={busy || confirm !== "ИЗТРИЙ"}
+        >
+          {busy ? "Изчакване…" : "Изтрий акаунта"}
+        </button>
+      </form>
+      {message && <p role="status">{message}</p>}
+    </section>
+  );
+}
+function AnalyticsPreference({ userId }: { userId: string }) {
+  const [allowed, setAllowed] = useState(() => analyticsAllowed(userId));
+  return (
+    <section className="profile-panel">
+      <h2>Статистика по желание</h2>
+      <p>
+        При включване отчитаме общ брой регистрации и демо записи. Използваме
+        идентификатора на профила за ограничаване на злоупотреби.
+      </p>
+      <label className="legal-check">
+        <input
+          type="checkbox"
+          checked={allowed}
+          onChange={(e) => {
+            setAnalyticsConsent(userId, e.target.checked);
+            setAllowed(e.target.checked);
+          }}
+        />{" "}
+        Разрешавам статистиката
+      </label>
+    </section>
+  );
+}
 function ProfilePage({
   user,
   bookings,
@@ -1660,13 +2022,17 @@ function ProfilePage({
   setReminders,
   syncStatus,
   retrySync,
+  resolveConflict,
+  conflictData,
 }: {
   user: User | null;
   bookings: Booking[];
   reminders: boolean;
   setReminders: (value: boolean) => void;
-  syncStatus: "guest" | "loading" | "ready" | "unavailable";
+  syncStatus: "guest" | "loading" | "ready" | "unavailable" | "conflict";
   retrySync: () => void;
+  resolveConflict: (choice: "local" | "remote") => void;
+  conflictData: unknown;
 }) {
   const [name, setName] = useState(
     String(user?.user_metadata?.full_name || ""),
@@ -1688,14 +2054,25 @@ function ProfilePage({
     }
   }
   async function enableReminders() {
+    if (reminders) {
+      setReminders(false);
+      setSaved("Известията са изключени.");
+      return;
+    }
     if (!("Notification" in window)) {
       setSaved("Този браузър не поддържа известия.");
       return;
     }
-    const permission =
-      Notification.permission === "granted"
-        ? "granted"
-        : await Notification.requestPermission();
+    let permission: NotificationPermission;
+    try {
+      permission =
+        Notification.permission === "granted"
+          ? "granted"
+          : await Notification.requestPermission();
+    } catch {
+      setSaved("Известията не са достъпни в този браузър.");
+      return;
+    }
     if (permission === "granted") {
       setReminders(!reminders);
       setSaved(
@@ -1713,10 +2090,12 @@ function ProfilePage({
     loading: "Проверявам синхронизацията на историята…",
     ready: "Историята се синхронизира към профила.",
     unavailable:
-      "Историята е локална: настройката на таблицата customer_data липсва или заявката е отказана.",
+      "Промените са запазени локално. Опитай отново, когато връзката е налична.",
+    conflict:
+      "Има различни промени на друго устройство. Изтегли копие, преди да избереш коя версия да използваш.",
   };
   return (
-    <main className="profile-page">
+    <main id="main-content" tabIndex={-1} className="profile-page">
       <div className="profile-container">
         <span className="eyebrow">ПРОФИЛ И НАСТРОЙКИ</span>
         <h1>Твоето пространство.</h1>
@@ -1726,6 +2105,8 @@ function ProfilePage({
             : "Като гост използваш локални демо данни. Входът не е задължителен."}
         </p>
         <div className="profile-grid">
+          {user && <DeleteAccount user={user} />}
+          {user && <AnalyticsPreference key={user.id} userId={user.id} />}
           <section className="profile-panel">
             <div className="panel-heading">
               <div className="profile-avatar">
@@ -1799,6 +2180,53 @@ function ProfilePage({
               <button className="button button-secondary" onClick={retrySync}>
                 Опитай синхронизация отново
               </button>
+            )}
+            {syncStatus === "conflict" && (
+              <div className="success-actions">
+                <button
+                  className="button button-secondary"
+                  onClick={() => {
+                    const url = URL.createObjectURL(
+                      new Blob([JSON.stringify(conflictData, null, 2)], {
+                        type: "application/json",
+                      }),
+                    );
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = "beautyspot-sync-backup.json";
+                    link.click();
+                    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  }}
+                >
+                  Изтегли двете копия
+                </button>
+                <button
+                  className="button button-secondary"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        "Да се използва ли локалното копие вместо сървърното?",
+                      )
+                    )
+                      resolveConflict("local");
+                  }}
+                >
+                  Използвай локалното
+                </button>
+                <button
+                  className="button button-secondary"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        "Да се използва ли сървърното копие вместо локалното?",
+                      )
+                    )
+                      resolveConflict("remote");
+                  }}
+                >
+                  Използвай сървърното
+                </button>
+              </div>
             )}
             <Link to="/my-bookings" className="text-link">
               Отвори историята <ArrowRight size={16} />
@@ -1889,7 +2317,7 @@ function OwnerDashboard({
     setMessage("Цената е обновена локално.");
   }
   return (
-    <main className="dashboard-page">
+    <main id="main-content" tabIndex={-1} className="dashboard-page">
       <div className="dashboard-container">
         <div className="dashboard-head">
           <div>
@@ -2051,98 +2479,50 @@ function OwnerDashboard({
     </main>
   );
 }
+
 function CookieControls() {
-  const [consent, setConsent] = useState(() =>
-    storage.get("cookie_consent_v2", ""),
-  );
   return (
     <div className="cookie-controls">
-      <span>
-        Избор:{" "}
-        {consent === "all"
-          ? "всички настройки"
-          : consent === "essential"
-            ? "само основни"
-            : "още не е зададен"}
-      </span>
-      <button
-        className="button button-secondary"
-        onClick={() => {
-          storage.set("cookie_consent_v2", "essential");
-          setConsent("essential");
-        }}
-      >
-        Само основни
-      </button>
-      <button
-        className="button button-secondary"
-        onClick={() => {
-          storage.set("cookie_consent_v2", "all");
-          setConsent("all");
-        }}
-      >
-        Приеми всички
-      </button>
+      <Link className="button button-secondary" to="/legal/cookies">
+        Виж информацията за съхранение
+      </Link>
     </div>
   );
 }
 function CookieConsent() {
-  const [show, setShow] = useState(() => !storage.get("cookie_consent_v2", ""));
-  const [details, setDetails] = useState(false);
+  const [show, setShow] = useState(
+    () => !storage.get("storage_notice_v1", false),
+  );
+  function dismiss() {
+    storage.set("storage_notice_v1", true);
+    setShow(false);
+  }
   if (!show) return null;
   return (
-    <aside className="cookie-banner" aria-label="Настройки за бисквитки">
+    <aside className="cookie-banner" aria-label="Информация за съхранение">
       <div className="cookie-mark">
         <Cookie size={19} />
       </div>
       <div className="cookie-copy">
-        <b>Настройки за поверителност</b>
+        <b>Поверителност</b>
         <p>
-          Сайтът използва localStorage за демо резервации и предпочитания. Няма
-          активни рекламни бисквитки или аналитика.
+          Използваме локално съхранение за заявените демо записи и настройки.
+          Няма включена рекламна аналитика.
         </p>
-        {details && (
-          <small>
-            Можеш да промениш избора по всяко време от профил → поверителност.
-            Основното съхранение е нужно, за да останат демо записите налични в
-            този браузър.
-          </small>
-        )}
       </div>
       <div className="cookie-actions">
-        <button
+        <Link
           className="button button-secondary"
-          onClick={() => setDetails(!details)}
+          to="/legal/cookies"
+          onClick={dismiss}
         >
-          {details ? "Скрий" : "Настройки"}
-        </button>
-        <button
-          className="button button-secondary"
-          onClick={() => {
-            storage.set("cookie_consent_v2", "essential");
-            setShow(false);
-          }}
-        >
-          Само основни
-        </button>
-        <button
-          className="button button-primary"
-          onClick={() => {
-            storage.set("cookie_consent_v2", "all");
-            setShow(false);
-          }}
-        >
-          Приеми всички
+          Подробности
+        </Link>
+        <button className="button button-primary" onClick={dismiss}>
+          Разбрах
         </button>
       </div>
-      <button
-        className="cookie-close"
-        aria-label="Затвори"
-        onClick={() => {
-          storage.set("cookie_consent_v2", "essential");
-          setShow(false);
-        }}
-      >
+      <button className="cookie-close" aria-label="Затвори" onClick={dismiss}>
         <X size={16} />
       </button>
     </aside>
@@ -2150,11 +2530,20 @@ function CookieConsent() {
 }
 function NotFound() {
   return (
-    <main className="not-found">
+    <main id="main-content" tabIndex={-1} className="not-found">
       <span className="eyebrow">404 · СТРАНИЦАТА НЕ Е НАМЕРЕНА</span>
       <h1>Не откриваме тази страница.</h1>
+      <form action="/" method="get">
+        <label>
+          Търси салон <input name="q" maxLength={100} />
+        </label>
+        <button className="button button-secondary">Търси</button>
+      </form>
       <Link to="/" className="button button-primary">
         Към салоните <ArrowRight size={16} />
+      </Link>
+      <Link to="/my-bookings" className="text-link">
+        Моите часове
       </Link>
     </main>
   );
@@ -2190,18 +2579,55 @@ function Footer() {
         <Link to="/">Салони</Link>
         <Link to="/my-bookings">Моите часове</Link>
         <Link to="/for-salons">За салони</Link>
+        <Link to="/legal/privacy">Поверителност</Link>
+        <Link to="/legal/terms">Общи условия</Link>
+        <Link to="/legal/cookies">Бисквитки</Link>
+        <Link to="/legal/refunds">Отказ и възстановяване</Link>
       </div>
       <small>© BeautySpot</small>
     </footer>
   );
 }
-const root =
-  import.meta.hot?.data.root ?? createRoot(document.getElementById("root")!);
-if (import.meta.hot) import.meta.hot.data.root = root;
-root.render(
-  <React.StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </React.StrictMode>,
-);
+class AppErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    // Keep diagnostic output free of user data and exception payloads.
+    console.error("BeautySpot: rendering failed");
+  }
+  render() {
+    if (this.state.failed)
+      return (
+        <main className="not-found" role="alert">
+          <h1>Страницата не може да се зареди.</h1>
+          <p>Опитай да презаредиш. Запазените локални данни не са изтрити.</p>
+          <button
+            className="button button-primary"
+            onClick={() => window.location.reload()}
+          >
+            Презареди
+          </button>
+        </main>
+      );
+    return this.props.children;
+  }
+}
+if (import.meta.env.MODE !== "test") {
+  const root =
+    import.meta.hot?.data.root ?? createRoot(document.getElementById("root")!);
+  if (import.meta.hot) import.meta.hot.data.root = root;
+  root.render(
+    <React.StrictMode>
+      <AppErrorBoundary>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </AppErrorBoundary>
+    </React.StrictMode>,
+  );
+}

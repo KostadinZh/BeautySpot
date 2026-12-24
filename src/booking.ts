@@ -21,7 +21,51 @@ export const demoSlots = [
 ];
 
 export function asDate(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Sofia",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const part = (name: string) => parts.find((p) => p.type === name)?.value;
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+export function calendarDays(now: Date, count: number): string[] {
+  const first = new Date(asDate(now) + "T12:00:00Z");
+  return Array.from({ length: count }, (_, i) =>
+    new Date(first.getTime() + i * 86400000).toISOString().slice(0, 10),
+  );
+}
+
+// Interpret the displayed appointment in Bulgaria, regardless of the device zone.
+export function sofiaInstant(date: string, time: string): Date {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || minutes(time) === null)
+    return new Date(NaN);
+  const target = Date.parse(`${date}T${time}:00Z`);
+  if (!Number.isFinite(target)) return new Date(NaN);
+  if (new Date(target).toISOString().slice(0, 10) !== date)
+    return new Date(NaN);
+  const formatter = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Sofia",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  let candidate = target;
+  for (let i = 0; i < 3; i++) {
+    const parts = formatter.formatToParts(new Date(candidate));
+    const part = (name: string) => parts.find((p) => p.type === name)?.value;
+    const local = Date.parse(
+      `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}:00Z`,
+    );
+    if (local === target) return new Date(candidate);
+    candidate += target - local;
+  }
+  return new Date(NaN);
 }
 
 function minutes(time: string): number | null {
@@ -48,7 +92,7 @@ export function availableSlots(options: {
     return [];
   return demoSlots.filter((slot) => {
     const start = minutes(slot)!;
-    const at = new Date(`${date}T${slot}:00`).getTime();
+    const at = sofiaInstant(date, slot).getTime();
     if (
       !Number.isFinite(at) ||
       at <= now.getTime() ||

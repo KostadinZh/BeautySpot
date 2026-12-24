@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => {
     maybeSingle: read,
     upsert: write,
   };
-  return { values, read, write, client: { from: () => query } };
+  return { values, read, write, client: { from: () => query, rpc: write } };
 });
 
 vi.mock("../src/data", () => ({
@@ -32,14 +32,14 @@ beforeEach(() => {
   mocks.values.clear();
   mocks.read.mockReset();
   mocks.write.mockReset();
-  mocks.write.mockResolvedValue({ error: null });
+  mocks.write.mockResolvedValue({ data: 1, error: null });
 });
 
 describe("customer data", () => {
   it("keeps guest and account favorites separate across sign-in and sign-out", async () => {
     mocks.values.set("favorites_v2", ["guest-salon"]);
     mocks.read.mockResolvedValue({
-      data: { bookings: [], favorites: ["account-salon"] },
+      data: { bookings: [], favorites: ["account-salon"], version: 0 },
       error: null,
     });
     const { result, rerender } = renderHook(
@@ -53,7 +53,12 @@ describe("customer data", () => {
     await waitFor(() => expect(result.current.syncStatus).toBe("ready"));
     expect(result.current.favorites).toEqual(["account-salon"]);
     act(() => result.current.setFavorites(["updated"]));
-    await waitFor(() => expect(mocks.write).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(mocks.write).toHaveBeenCalledWith(
+        "save_customer_data",
+        expect.objectContaining({ p_expected_version: 0 }),
+      ),
+    );
     rerender({ current: null });
     await waitFor(() =>
       expect(result.current.favorites).toEqual(["guest-salon"]),
@@ -64,13 +69,20 @@ describe("customer data", () => {
     mocks.read
       .mockResolvedValueOnce({ data: null, error: new Error("offline") })
       .mockResolvedValueOnce({
-        data: { bookings: [], favorites: ["old"] },
+        data: { bookings: [], favorites: ["old"], version: 0 },
         error: null,
       });
     const { result } = renderHook(() => useCustomerData(user));
     await waitFor(() => expect(result.current.syncStatus).toBe("unavailable"));
     act(() => result.current.setFavorites(["new"]));
     act(() => result.current.retrySync());
+    await waitFor(() => expect(result.current.syncStatus).toBe("conflict"));
+    expect(result.current.conflictData).toEqual({
+      local: { bookings: [], favorites: ["new"] },
+      remote: { bookings: [], favorites: ["old"], version: 0 },
+    });
+    expect(mocks.write).not.toHaveBeenCalled();
+    act(() => result.current.resolveConflict("local"));
     await waitFor(() => expect(result.current.syncStatus).toBe("ready"));
     await waitFor(() => expect(mocks.write).toHaveBeenCalled());
     expect(result.current.favorites).toEqual(["new"]);

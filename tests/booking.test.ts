@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { asDate, availableSlots, type Booking } from "../src/booking";
+import {
+  asDate,
+  availableSlots,
+  calendarDays,
+  sofiaInstant,
+  type Booking,
+} from "../src/booking";
 
-const now = new Date(2026, 11, 24, 10, 15);
+const now = new Date("2026-12-24T08:15:00Z");
 const options = {
   salonId: "salon-a",
   hours: "09:00 – 18:00",
@@ -23,8 +29,27 @@ const booking: Booking = {
 };
 
 describe("local demo availability", () => {
-  it("uses the local date", () => {
-    expect(asDate(new Date(2026, 0, 3, 23, 45))).toBe("2026-01-03");
+  it("uses the Sofia date regardless of the device zone", () => {
+    expect(asDate(new Date("2026-01-03T22:15:00Z"))).toBe("2026-01-04");
+    expect(calendarDays(new Date("2026-03-28T22:15:00Z"), 3)).toEqual([
+      "2026-03-29",
+      "2026-03-30",
+      "2026-03-31",
+    ]);
+  });
+  it("converts Bulgarian appointment times across daylight saving changes", () => {
+    expect(sofiaInstant("2026-01-03", "10:00").toISOString()).toBe(
+      "2026-01-03T08:00:00.000Z",
+    );
+    expect(sofiaInstant("2026-07-03", "10:00").toISOString()).toBe(
+      "2026-07-03T07:00:00.000Z",
+    );
+    expect(Number.isNaN(sofiaInstant("2026-03-29", "03:30").getTime())).toBe(
+      true,
+    );
+    expect(Number.isNaN(sofiaInstant("2026-02-31", "10:00").getTime())).toBe(
+      true,
+    );
   });
   it("removes times that have already passed", () => {
     expect(availableSlots(options)).toEqual(

@@ -11,15 +11,39 @@ import { storage, supabase } from "./data";
 import type { Booking } from "./booking";
 
 type CustomerData = { bookings: Booking[]; favorites: string[] };
-type Cache = CustomerData & { dirty: boolean };
-type Status = "guest" | "loading" | "ready" | "unavailable";
-type State = Cache & { scope: string; status: Status; revision: number };
+type Cache = CustomerData & { dirty: boolean; version: number };
+type Status = "guest" | "loading" | "ready" | "unavailable" | "conflict";
+type Remote = CustomerData & { version: number };
+type State = Cache & {
+  scope: string;
+  status: Status;
+  revision: number;
+  remote?: Remote;
+};
 const empty = (): CustomerData => ({ bookings: [], favorites: [] });
 const guestData = (): CustomerData => ({
   bookings: storage.get("bookings_v2", []),
   favorites: storage.get("favorites_v2", []),
 });
-
+function canonical(value: unknown): string {
+  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+  if (value && typeof value === "object")
+    return (
+      "{" +
+      Object.entries(value)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([k, v]) => JSON.stringify(k) + ":" + canonical(v))
+        .join(",") +
+      "}"
+    );
+  return JSON.stringify(value) ?? "null";
+}
+function sameData(a: CustomerData, b: CustomerData) {
+  return (
+    canonical([a.bookings, a.favorites]) ===
+    canonical([b.bookings, b.favorites])
+  );
+}
 export function useCustomerData(user: User | null) {
   const scope = user?.id || "guest";
   const [state, setState] = useState<State>(() => ({
@@ -27,17 +51,16 @@ export function useCustomerData(user: User | null) {
     scope: "guest",
     status: "guest",
     dirty: false,
+    version: -1,
     revision: 0,
   }));
   const [attempt, setAttempt] = useState(0);
-  const writes = useRef<Promise<void>>(Promise.resolve());
-
+  const inFlight = useRef(new Set<string>());
   useEffect(() => {
-    const retry = () => setAttempt((value) => value + 1);
+    const retry = () => setAttempt((n) => n + 1);
     window.addEventListener("online", retry);
     return () => window.removeEventListener("online", retry);
   }, []);
-
   useEffect(() => {
     if (scope === "guest" || !supabase) {
       setState({
@@ -45,19 +68,17 @@ export function useCustomerData(user: User | null) {
         scope: "guest",
         status: "guest",
         dirty: false,
+        version: -1,
         revision: 0,
       });
       return;
     }
     const client = supabase;
     const cached = storage.get<Cache | null>("account_v2:" + scope, null);
-    setState({
-      ...(cached || empty()),
-      scope,
-      status: "loading",
-      dirty: cached?.dirty || false,
-      revision: 0,
-    });
+    const local: Cache = cached
+      ? { ...cached, version: cached.version ?? -2 }
+      : { ...empty(), dirty: false, version: -1 };
+    setState({ ...local, scope, status: "loading", revision: 0 });
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 10000);
     let active = true;
@@ -65,42 +86,47 @@ export function useCustomerData(user: User | null) {
       try {
         const { data, error } = await client
           .from("customer_data")
-          .select("bookings,favorites")
+          .select("bookings,favorites,version")
           .eq("user_id", scope)
           .abortSignal(controller.signal)
           .maybeSingle();
         if (!active) return;
         if (error) throw error;
-        const remote: CustomerData = {
+        const remote: Remote = {
           bookings: Array.isArray(data?.bookings)
             ? (data.bookings as Booking[])
             : [],
           favorites: Array.isArray(data?.favorites)
             ? (data.favorites as string[])
             : [],
+          version: data ? Number(data.version) : -1,
         };
-        // Pending local edits, including deletions, take precedence on retry.
-        const restored = cached?.dirty
-          ? cached
-          : data
-            ? remote
-            : cached || guestData();
-        setState({
-          ...restored,
-          scope,
-          status: "ready",
-          dirty: Boolean(cached?.dirty || !data),
-          revision: 0,
-        });
-      } catch {
-        if (active)
+        if (
+          local.dirty &&
+          local.version !== remote.version &&
+          !sameData(local, remote)
+        ) {
           setState({
-            ...(cached || empty()),
+            ...local,
             scope,
-            status: "unavailable",
-            dirty: cached?.dirty || false,
+            status: "conflict",
+            revision: 0,
+            remote,
+          });
+        } else if (local.dirty && !sameData(local, remote)) {
+          setState({ ...local, scope, status: "ready", revision: 0 });
+        } else {
+          setState({
+            ...remote,
+            scope,
+            status: "ready",
+            dirty: false,
             revision: 0,
           });
+        }
+      } catch {
+        if (active)
+          setState({ ...local, scope, status: "unavailable", revision: 0 });
       } finally {
         window.clearTimeout(timeout);
       }
@@ -112,7 +138,6 @@ export function useCustomerData(user: User | null) {
       window.clearTimeout(timeout);
     };
   }, [scope, attempt]);
-
   useEffect(() => {
     if (state.scope !== scope || state.status === "loading") return;
     if (scope === "guest") {
@@ -123,56 +148,59 @@ export function useCustomerData(user: User | null) {
         bookings: state.bookings,
         favorites: state.favorites,
         dirty: state.dirty,
+        version: state.version,
       });
     }
   }, [state, scope]);
-
   useEffect(() => {
     if (
       !supabase ||
       scope === "guest" ||
       state.scope !== scope ||
       state.status !== "ready" ||
-      !state.dirty
+      !state.dirty ||
+      inFlight.current.has(scope)
     )
       return;
     const client = supabase;
-    let active = true;
-    writes.current = writes.current
-      .catch(() => {})
-      .then(async () => {
-        if (!active) return;
-        try {
-          const { error } = await client.from("customer_data").upsert(
-            {
-              user_id: scope,
-              bookings: state.bookings,
-              favorites: state.favorites,
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: "user_id" },
-          );
-          if (error) throw error;
-          if (active)
-            setState((current) =>
-              current.scope === scope && current.revision === state.revision
-                ? { ...current, dirty: false }
-                : current,
-            );
-        } catch {
-          if (active)
-            setState((current) =>
-              current.scope === scope
-                ? { ...current, status: "unavailable" }
-                : current,
-            );
+    const snapshot = state;
+    inFlight.current.add(scope);
+    async function save() {
+      let version: number | null = null;
+      let conflict = false;
+      try {
+        const { data, error } = await client.rpc("save_customer_data", {
+          p_user_id: scope,
+          p_expected_version: snapshot.version,
+          p_bookings: snapshot.bookings,
+          p_favorites: snapshot.favorites,
+        });
+        if (error) {
+          conflict = error.code === "40001";
+          throw error;
         }
+        version = Number(data);
+      } catch {
+        /* Keep the local copy until a successful sync. */
+      }
+      inFlight.current.delete(scope);
+      if (conflict) {
+        setAttempt((n) => n + 1);
+        return;
+      }
+      setState((current) => {
+        if (current.scope !== scope || current.version !== snapshot.version)
+          return current;
+        if (version === null) return { ...current, status: "unavailable" };
+        return {
+          ...current,
+          version,
+          dirty: current.revision !== snapshot.revision,
+        };
       });
-    return () => {
-      active = false;
-    };
+    }
+    void save();
   }, [scope, state]);
-
   const setBookings: Dispatch<SetStateAction<Booking[]>> = useCallback(
     (update) => {
       setState((current) =>
@@ -209,15 +237,47 @@ export function useCustomerData(user: User | null) {
     },
     [scope],
   );
+  const resolveConflict = useCallback(
+    (choice: "local" | "remote") => {
+      setState((current) => {
+        if (
+          current.scope !== scope ||
+          !current.remote ||
+          current.status !== "conflict"
+        )
+          return current;
+        storage.set("conflict_backup_v1:" + scope, {
+          local: { bookings: current.bookings, favorites: current.favorites },
+          remote: current.remote,
+        });
+        return {
+          ...(choice === "local" ? current : current.remote),
+          version: current.remote.version,
+          scope,
+          status: "ready",
+          dirty: choice === "local",
+          revision: current.revision + 1,
+        };
+      });
+    },
+    [scope],
+  );
   const current =
     state.scope === scope ? state : { ...empty(), status: "loading" as const };
-  const retrySync = useCallback(() => setAttempt((value) => value + 1), []);
   return {
     bookings: current.bookings,
     favorites: current.favorites,
     setBookings,
     setFavorites,
     syncStatus: current.status,
-    retrySync,
+    resolveConflict,
+    conflictData:
+      "remote" in current && current.remote
+        ? {
+            local: { bookings: current.bookings, favorites: current.favorites },
+            remote: current.remote,
+          }
+        : null,
+    retrySync: useCallback(() => setAttempt((n) => n + 1), []),
   };
 }
