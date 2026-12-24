@@ -1,6 +1,10 @@
 -- Apply after schema.sql and upgrade.sql. Review and test in a staging project first.
 begin;
 
+-- Trigger functions are not client RPCs. Triggers continue to invoke them.
+revoke all on function public.handle_new_beautyspot_user() from public, anon, authenticated;
+revoke all on function public.prevent_profile_role_change() from public, anon, authenticated;
+
 -- Profiles are private. The auth trigger creates them.
 drop policy if exists "Profiles visible to signed in users" on public.profiles;
 drop policy if exists "Users create own profile" on public.profiles;

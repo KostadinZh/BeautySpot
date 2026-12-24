@@ -13,11 +13,11 @@ declare
   next_version bigint;
   booking jsonb;
 begin
-  if auth.uid() is null or auth.uid() <> p_user_id then
+  if auth.uid() is null or auth.uid() is distinct from p_user_id then
     raise exception 'Not authorized' using errcode = '42501';
   end if;
   if p_bookings is null or jsonb_typeof(p_bookings) <> 'array'
-    or p_favorites is null or p_expected_version < -1 then
+    or p_favorites is null or p_expected_version is null or p_expected_version < -1 then
     raise exception 'Invalid data' using errcode = '22023';
   end if;
   if jsonb_array_length(p_bookings) > 100 or octet_length(p_bookings::text) > 65536

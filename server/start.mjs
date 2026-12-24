@@ -48,7 +48,17 @@ export function createAppServer({
       res.writeHead(status, { "Content-Type": type });
       res.end(req.method === "HEAD" ? undefined : body);
     };
-    const asset = /^\/(?:assets|images)\//.test(req.url || "");
+    let url, path;
+    try {
+      if (!req.url?.startsWith("/") || req.url.startsWith("//"))
+        throw Error("Invalid request target");
+      url = new URL(req.url, "http://localhost");
+      path = decodeURIComponent(url.pathname);
+    } catch {
+      // Invalid targets still consume the page request budget.
+    }
+    // Classify the normalized path, not the raw request target.
+    const asset = Boolean(path && /^(?:\/assets\/|\/images\/)/.test(path));
     if (!rateLimit(req, asset, trustProxy)) {
       res.setHeader("Retry-After", "60");
       send(429, "text/plain; charset=utf-8", "Too many requests");
@@ -59,15 +69,12 @@ export function createAppServer({
       send(405, "text/plain", "Method not allowed");
       return;
     }
-    let url, path;
-    try {
-      url = new URL(req.url, "http://localhost");
-      path = decodeURIComponent(url.pathname);
-    } catch {
+    if (!url || path === undefined) {
       send(400, "text/plain", "Bad request");
       return;
     }
     if (
+      path.startsWith("//") ||
       path.includes("\\") ||
       path.includes("\0") ||
       path.split("/").some((part) => part.startsWith("."))
@@ -100,7 +107,10 @@ export function createAppServer({
     }
     const clean = path.replace(/\/+$/, "") || "/";
     if (path !== clean && clean !== "/") {
-      res.writeHead(308, { Location: clean + url.search });
+      // Use the encoded URL path so decoded slashes or Unicode cannot become
+      // a protocol-relative redirect or an invalid HTTP header.
+      const location = url.pathname.replace(/\/+$/, "") || "/";
+      res.writeHead(308, { Location: location + url.search });
       res.end();
       return;
     }

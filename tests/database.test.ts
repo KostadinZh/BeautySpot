@@ -53,6 +53,76 @@ afterAll(async () => {
 });
 
 describe("PostgreSQL RLS and limits", () => {
+  it("denies anonymous access to private tables and privileged functions", async () => {
+    await db.exec(
+      "reset role; set role anon; select set_config('request.jwt.claim.sub', '', false)",
+    );
+    await expect(db.exec("select * from public.profiles")).rejects.toThrow();
+    await expect(
+      db.exec("select * from public.customer_data"),
+    ).rejects.toThrow();
+    await expect(
+      db.query(
+        "select public.save_customer_data($1, 0, '[]', array[]::text[])",
+        [a],
+      ),
+    ).rejects.toThrow();
+    await expect(
+      db.exec("select public.delete_own_account()"),
+    ).rejects.toThrow();
+    await expect(
+      db.query("select public.record_beautyspot_event($1, 'sign_up')", [a]),
+    ).rejects.toThrow();
+    await expect(
+      db.exec("select public.beautyspot_password_check('{}')"),
+    ).rejects.toThrow();
+    await db.exec("reset role");
+  });
+  it("keeps trigger and private schema functions unavailable to clients", async () => {
+    await asUser(a);
+    await expect(
+      db.exec("select * from beautyspot_private.password_attempts"),
+    ).rejects.toThrow();
+    await expect(
+      db.exec("select public.beautyspot_password_check('{}')"),
+    ).rejects.toThrow();
+    await expect(
+      db.query(
+        "select public.save_customer_data(null, 0, '[]', array[]::text[])",
+      ),
+    ).rejects.toThrow();
+    await expect(
+      db.query(
+        "select public.save_customer_data($1, null, '[]', array[]::text[])",
+        [a],
+      ),
+    ).rejects.toThrow();
+    expect(
+      (
+        await db.query(
+          "select has_function_privilege('authenticated', 'public.handle_new_beautyspot_user()', 'EXECUTE') as allowed",
+        )
+      ).rows,
+    ).toEqual([{ allowed: false }]);
+  });
+  it("runs the read-only migration preflight", async () => {
+    await db.exec("reset role");
+    const result = await db.query<{
+      beautyspot_preflight: {
+        tables: {
+          name: string;
+          exists_in_public: boolean;
+          rls_enabled: boolean;
+        }[];
+      };
+    }>(await file("preflight.sql"));
+    expect(result.rows[0].beautyspot_preflight.tables).toHaveLength(8);
+    expect(
+      result.rows[0].beautyspot_preflight.tables
+        .filter((t) => t.exists_in_public)
+        .every((t) => t.rls_enabled),
+    ).toBe(true);
+  });
   it("records versioned acceptance for new users after legal migration", async () => {
     await db.exec("reset role");
     await db.exec(await file("legal.sql"));
@@ -197,6 +267,27 @@ describe("PostgreSQL RLS and limits", () => {
     ).rejects.toThrow();
     await db.query("select set_config('request.jwt.claims', $1, false)", [
       JSON.stringify({ iat: Math.floor(Date.now() / 1000) }),
+    ]);
+    await expect(
+      db.exec("select public.delete_own_account()"),
+    ).rejects.toThrow();
+    await db.query("select set_config('request.jwt.claims', $1, false)", [
+      JSON.stringify({
+        amr: [
+          {
+            method: "password",
+            timestamp: Math.floor(Date.now() / 1000) - 600,
+          },
+        ],
+      }),
+    ]);
+    await expect(
+      db.exec("select public.delete_own_account()"),
+    ).rejects.toThrow();
+    await db.query("select set_config('request.jwt.claims', $1, false)", [
+      JSON.stringify({
+        amr: [{ method: "password", timestamp: Math.floor(Date.now() / 1000) }],
+      }),
     ]);
     await db.exec("select public.delete_own_account()");
     await db.exec("reset role");
