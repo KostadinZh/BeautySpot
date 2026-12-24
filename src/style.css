@@ -14,3 +14,8 @@
 button,input,select,.button,.salon-card,.salon-photo,.search-panel,.search-submit,.hero-card,.detail-hero,.detail-title-card,.booking-form,.booking-summary,.booking-success,.booking-service,.service-row,.booking-aside,.account-card,.account-avatar,.profile-panel,.profile-avatar,.owner-bookings,.empty-state,.empty-bookings,.cookie-banner,.cookie-mark,.photo-type{border-radius:14px}
 .salon-card{overflow:hidden}.detail-hero{overflow:hidden}.hero-visual>img{border-radius:22px}.hero-card{border:1px solid var(--line)}.account-avatar,.profile-avatar{border-radius:50%}
 .sync-copy{font-size:10px;line-height:1.55;color:var(--muted);margin:13px 0 0;padding:10px 12px;border-radius:12px;background:var(--surface-soft)}
+/* Keep navigation compact on smaller desktop screens. */
+@media (min-width:721px) {
+  .main-nav { gap: clamp(12px, 2.2vw, 34px); }
+}
+.main-nav a > svg { vertical-align: middle; }
