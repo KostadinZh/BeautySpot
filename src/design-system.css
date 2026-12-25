@@ -1929,3 +1929,17 @@ html {
     box-shadow: none;
   }
 }
+
+/* Show the full homepage photo on phones and small tablets. */
+@media (max-width: 600px) {
+  .hero-visual {
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 1400 / 933;
+    flex: none;
+  }
+  .hero-visual > img {
+    position: static;
+    object-fit: contain;
+  }
+}
