@@ -13,7 +13,7 @@ export const publicPages: PageInfo[] = [
     title: "BeautySpot — Красотата започва с час",
     description: "Разгледай примерни салони, услуги и цени в Пловдив и София.",
     public: true,
-    image: "/images/photo-1522337360788-8b13dee7a37e.jpg",
+    image: "/images/photo-1516975080664-ed2fc6a32937.jpg",
   },
   ...demoSalons.map((s) => ({
     path: "/salon/" + s.id,

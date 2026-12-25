@@ -469,8 +469,8 @@ function Discover({
         </div>
         <div className="hero-visual">
           <img
-            src="/images/photo-1522337360788-8b13dee7a37e.jpg"
-            alt="Примерна прическа с дълга коса"
+            src="/images/photo-1516975080664-ed2fc6a32937.jpg"
+            alt="Примерна снимка на грим четки"
           />
           <span className="hero-image-caption">
             <ImageIcon size={14} /> Примерна снимка
