@@ -19,13 +19,78 @@ function chunk(type, data) {
 }
 function png(size) {
   const pixels = Buffer.alloc((size * 4 + 1) * size);
+  // Match the four curved petals in favicon.svg and the navigation mark.
+  const segments = [];
+  const curves = [
+    [
+      [16, 15],
+      [9, 12],
+      [9, 5],
+      [16, 3],
+    ],
+    [
+      [16, 3],
+      [23, 5],
+      [23, 12],
+      [16, 15],
+    ],
+  ];
+  for (let turn = 0; turn < 4; turn++) {
+    const rotate = ([x, y]) => {
+      for (let i = 0; i < turn; i++) [x, y] = [32 - y, x];
+      return [4.5 + x * 0.72, 4.5 + y * 0.72];
+    };
+    for (const [a, b, c, d] of curves) {
+      let previous = rotate(a);
+      for (let i = 1; i <= 16; i++) {
+        const t = i / 16,
+          u = 1 - t;
+        const next = rotate(
+          [0, 1].map(
+            (axis) =>
+              u ** 3 * a[axis] +
+              3 * u ** 2 * t * b[axis] +
+              3 * u * t ** 2 * c[axis] +
+              t ** 3 * d[axis],
+          ),
+        );
+        segments.push([previous, next]);
+        previous = next;
+      }
+    }
+  }
+  const clamp = (n) => Math.max(0, Math.min(1, n));
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
-      const dx = Math.abs(((x + 0.5) / size) * 64 - 32),
-        dy = Math.abs(((y + 0.5) / size) * 64 - 32);
-      const star = Math.sqrt(dx / 23) + Math.sqrt(dy / 23) <= 1;
-      const color = star ? [255, 245, 237, 255] : [146, 90, 85, 255];
-      pixels.set(color, y * (size * 4 + 1) + 1 + x * 4);
+      const px = ((x + 0.5) / size) * 32,
+        py = ((y + 0.5) / size) * 32;
+      const corner = Math.hypot(
+        Math.max(8 - px, 0, px - 24),
+        Math.max(8 - py, 0, py - 24),
+      );
+      const alpha = clamp(((8 - corner) * size) / 32 + 0.5);
+      let distance = Infinity;
+      for (const [[ax, ay], [bx, by]] of segments) {
+        const dx = bx - ax,
+          dy = by - ay;
+        const t = clamp(
+          ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy),
+        );
+        distance = Math.min(
+          distance,
+          Math.hypot(px - ax - t * dx, py - ay - t * dy),
+        );
+      }
+      const stroke = clamp((((1.65 * 0.72) / 2 - distance) * size) / 32 + 0.5);
+      const background = [32, 78, 63],
+        foreground = [243, 197, 169];
+      const color = background.map((v, i) =>
+        Math.round(v + (foreground[i] - v) * stroke),
+      );
+      pixels.set(
+        [...color, Math.round(255 * alpha)],
+        y * (size * 4 + 1) + 1 + x * 4,
+      );
     }
   const header = Buffer.alloc(13);
   header.writeUInt32BE(size, 0);

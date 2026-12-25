@@ -33,7 +33,7 @@ function content(page: PageInfo, origin: string): string {
       ),
     );
   }
-  return `<main${origin ? ' itemscope itemtype="https://schema.org/WebSite"' : ""}>${origin ? `<meta itemprop="name" content="BeautySpot"/><meta itemprop="url" content="${escape(origin + "/")}"/>` : ""}<h1>Време за теб. Намери своя салон.</h1><p>Разгледай услуги и примерни цени в Пловдив и София.</p>
+  return `<main${origin ? ' itemscope itemtype="https://schema.org/WebSite"' : ""}>${origin ? `<meta itemprop="name" content="BeautySpot"/><meta itemprop="url" content="${escape(origin + "/")}"/>` : ""}<h1>Открий салона, който е за теб.</h1><p>Разгледай салони, услуги и примерни цени в Пловдив и София.</p>
     <h2>Салони за твоя момент</h2><ul>${demoSalons.map((s) => `<li>${link("/salon/" + s.id, s.name)} · ${escape(s.city)} · ${escape(s.category)}</li>`).join("")}</ul></main>`;
 }
 export function prerender(
@@ -56,7 +56,10 @@ export function prerender(
       // Private routes use a neutral application shell on static hosts.
       await writeFile(
         "dist/__app.html",
-        base.replace("</head>", '<meta name="robots" content="noindex,nofollow"/></head>'),
+        base.replace(
+          "</head>",
+          '<meta name="robots" content="noindex,nofollow"/></head>',
+        ),
       );
       for (const page of publicPages) {
         const canonical = origin

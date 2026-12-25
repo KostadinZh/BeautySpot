@@ -31,6 +31,7 @@ import {
   Scissors,
   Sparkles,
   Flower2,
+  Image as ImageIcon,
   Star,
   Sun,
   Trash2,
@@ -56,16 +57,22 @@ import {
   finishPendingSignup,
 } from "./analytics";
 import { Turnstile } from "@marsidev/react-turnstile";
-import "@fontsource/dm-sans/latin-400.css";
-import "@fontsource/dm-sans/latin-500.css";
-import "@fontsource/dm-sans/latin-600.css";
-import "@fontsource/dm-sans/latin-700.css";
+import "@fontsource/manrope/latin-400.css";
+import "@fontsource/manrope/cyrillic-400.css";
+import "@fontsource/manrope/latin-500.css";
+import "@fontsource/manrope/cyrillic-500.css";
+import "@fontsource/manrope/latin-600.css";
+import "@fontsource/manrope/cyrillic-600.css";
+import "@fontsource/manrope/latin-700.css";
+import "@fontsource/manrope/cyrillic-700.css";
 import "@fontsource/playfair-display/400.css";
 import "@fontsource/playfair-display/500.css";
+import "@fontsource/playfair-display/500-italic.css";
 import "@fontsource/playfair-display/600.css";
 import "@fontsource/playfair-display/700.css";
 import type { User } from "@supabase/supabase-js";
 import "./style.css";
+import "./design-system.css";
 
 import { demoSalons, type Salon } from "./catalog";
 
@@ -210,10 +217,12 @@ export function App() {
         toggleTheme={() => setTheme(theme === "light" ? "dark" : "light")}
         user={user}
       />
-      <aside className="demo-note" aria-label="Информация за демо режима">
-        <Sparkles size={14} /> Каталогът и цените са примерни · записите без
-        акаунт се пазят в този браузър
-      </aside>
+      {location.pathname !== "/" && (
+        <aside className="demo-note" aria-label="Информация за демо режима">
+          <Sparkles size={14} /> Каталогът и цените са примерни · записите без
+          акаунт се пазят в този браузър
+        </aside>
+      )}
       {syncStatus === "conflict" && (
         <div className="demo-note" role="alert">
           Данните са променени на друго устройство.{" "}
@@ -308,6 +317,16 @@ export function App() {
     </>
   );
 }
+function BrandMark() {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden="true" fill="none">
+      <path d="M16 15C9 12 9 5 16 3c7 2 7 9 0 12Z" />
+      <path d="M17 16c3-7 10-7 12 0-2 7-9 7-12 0Z" />
+      <path d="M16 17c7 3 7 10 0 12-7-2-7-9 0-12Z" />
+      <path d="M15 16c-3 7-10 7-12 0 2-7 9-7 12 0Z" />
+    </svg>
+  );
+}
 function Header({
   count,
   menuOpen,
@@ -328,11 +347,10 @@ function Header({
       <div className="header-inner">
         <Link to="/" className="brand">
           <span className="brand-icon">
-            <Sparkles size={18} />
+            <BrandMark />
           </span>
           <span>
-            beauty<span className="brand-rose">spot</span>
-            <i>.</i>
+            Beauty<span className="brand-rose">Spot</span>
           </span>
         </Link>
         <nav
@@ -344,13 +362,18 @@ function Header({
             Открий салон
           </NavLink>
           <NavLink to="/my-bookings">
-            Моите часове <span className="nav-count">{count}</span>
+            Моите часове{" "}
+            {count > 0 && <span className="nav-count">{count}</span>}
           </NavLink>
-          <NavLink to="/favorites">
-            <Heart size={16} /> Любими
-          </NavLink>
-          <NavLink to="/owner/dashboard">За салони</NavLink>
-          <NavLink to="/profile" aria-label="Профил">
+          <NavLink to="/favorites">Любими</NavLink>
+          <NavLink to="/for-salons">За салони</NavLink>
+        </nav>
+        <div className="header-actions">
+          <NavLink
+            to={user ? "/profile" : "/account"}
+            className={user ? "header-account" : "header-account is-guest"}
+            aria-label={user ? "Профил" : "Вход в профила"}
+          >
             {user ? (
               <span className="user-pill">
                 <UserRound size={15} />
@@ -358,12 +381,11 @@ function Header({
               </span>
             ) : (
               <>
-                <UserRound size={16} /> Профил
+                <UserRound size={16} />{" "}
+                <span className="profile-label">Вход</span>
               </>
             )}
           </NavLink>
-        </nav>
-        <div className="header-actions">
           <button
             className="theme-toggle"
             aria-label={
@@ -427,56 +449,62 @@ function Discover({
   );
   return (
     <main id="main-content" tabIndex={-1} className="discover-page">
-      <a
-        className="mobile-discover-cta button button-primary"
-        href="#directory"
-      >
-        Разгледай салоните <ArrowDown size={16} />
-      </a>
       <section className="hero-shell">
         <div className="hero-copy">
-          <span className="eyebrow">BEAUTYSPOT · ПЛОВДИВ И СОФИЯ</span>
+          <span className="eyebrow hero-eyebrow">
+            <span /> КАТАЛОГ ЗА КРАСОТА
+          </span>
           <h1>
-            Време за теб.
+            Открий салона,
             <br />
-            <em>Намери своя салон.</em>
+            <em>който е за теб.</em>
           </h1>
           <p>
-            Разгледай услуги, цени и примерни свободни часове на едно място.
+            Разгледай салони, сравни услуги и избери примерен час в Пловдив или
+            София.
           </p>
           <a className="text-link" href="#directory">
-            Разгледай салоните <ArrowDown size={16} />
+            Виж каталога <ArrowDown size={16} />
           </a>
         </div>
         <div className="hero-visual">
           <img
             src="/images/photo-1522337360788-8b13dee7a37e.jpg"
-            alt="Салон за красота"
+            alt="Примерна прическа с дълга коса"
           />
-          <a href="#directory" className="hero-card">
-            <div className="hero-card-icon">
-              <CalendarDays size={18} />
-            </div>
-            <div>
-              <b>Разгледай услугите</b>
-              <span>Сравни цени и избери салон</span>
-            </div>
-            <ArrowRight size={17} />
-          </a>
-          <span className="hero-vertical">КРАСОТА · ГРИЖА · ВРЕМЕ ЗА ТЕБ</span>
+          <span className="hero-image-caption">
+            <ImageIcon size={14} /> Примерна снимка
+          </span>
         </div>
       </section>
-      <section className="search-panel" aria-label="Търсене на салони">
+      <form
+        className="search-panel"
+        role="search"
+        aria-label="Търсене на салони"
+        onSubmit={(event) => {
+          event.preventDefault();
+          document
+            .getElementById("directory")
+            ?.scrollIntoView({ behavior: "smooth" });
+        }}
+      >
         <div className="search-input">
-          <Search size={19} />
-          <input
-            aria-label="Търси салон или услуга"
-            placeholder="Търси салон, услуга или квартал"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+          <Search size={20} />
+          <div className="search-field-copy">
+            <span>Салон или услуга</span>
+            <input
+              aria-label="Търси салон или услуга"
+              placeholder="Търси салон, услуга или квартал"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
           {query && (
-            <button aria-label="Изчисти търсенето" onClick={() => setQuery("")}>
+            <button
+              type="button"
+              aria-label="Изчисти търсенето"
+              onClick={() => setQuery("")}
+            >
               <X size={15} />
             </button>
           )}
@@ -484,33 +512,29 @@ function Discover({
         <div className="field-divider" />
         <div className="city-select">
           <MapPin size={18} />
-          <select
-            aria-label="Избери град"
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-          >
-            <option>Всички градове</option>
-            <option>Пловдив</option>
-            <option>София</option>
-          </select>
+          <div className="search-field-copy">
+            <span>Град</span>
+            <select
+              aria-label="Избери град"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+            >
+              <option>Всички градове</option>
+              <option>Пловдив</option>
+              <option>София</option>
+            </select>
+          </div>
           <ChevronDown size={15} />
         </div>
-        <button
-          className="button button-primary search-submit"
-          onClick={() =>
-            document
-              .getElementById("directory")
-              ?.scrollIntoView({ behavior: "smooth" })
-          }
-        >
+        <button className="button button-primary search-submit" type="submit">
           Покажи резултати <ArrowRight size={16} />
         </button>
-      </section>
+      </form>
       <section id="directory" className="directory section-wrap">
         <div className="section-head">
           <div>
-            <span className="eyebrow">РАЗГЛЕДАЙ И ИЗБЕРИ</span>
-            <h2>Салони за твоя момент.</h2>
+            <span className="eyebrow">КАТАЛОГ</span>
+            <h2>Разгледай салоните</h2>
             <p>
               Сравни услуги и примерни цени, после отвори профила на салона.
             </p>
@@ -524,6 +548,7 @@ function Discover({
             {categories.map((c, i) => (
               <button
                 key={c}
+                aria-pressed={category === c}
                 className={`filter-chip ${category === c ? "selected" : ""}`}
                 onClick={() => setCategory(c)}
               >
@@ -658,7 +683,7 @@ function SalonCard({
             <strong>{from} €</strong>
           </div>
           <Link className="card-link" to={`/salon/${salon.id}`}>
-            Профил <ArrowRight size={15} />
+            Виж профила <ArrowRight size={15} />
           </Link>
         </div>
       </div>
@@ -1404,6 +1429,9 @@ function OwnerPage({
           <p className="owner-disclaimer">
             Тази форма не създава акаунт и не публикува информация онлайн.
           </p>
+          <Link to="/owner/dashboard" className="button button-secondary">
+            Демо управление <ArrowRight size={16} />
+          </Link>
         </div>
         <form className="owner-form" onSubmit={submit}>
           <h2>Демо профил</h2>
@@ -2568,23 +2596,37 @@ function Step({
 function Footer() {
   return (
     <footer className="site-footer">
-      <Link to="/" className="brand">
-        <span>
-          beauty<span className="brand-rose">spot</span>
-          <i>.</i>
-        </span>
-      </Link>
-      <span>Демо каталог за услуги и резервации.</span>
-      <div>
-        <Link to="/">Салони</Link>
-        <Link to="/my-bookings">Моите часове</Link>
-        <Link to="/for-salons">За салони</Link>
-        <Link to="/legal/privacy">Поверителност</Link>
-        <Link to="/legal/terms">Общи условия</Link>
-        <Link to="/legal/cookies">Бисквитки</Link>
-        <Link to="/legal/refunds">Отказ и възстановяване</Link>
+      <div className="footer-inner">
+        <div className="footer-intro">
+          <Link to="/" className="brand">
+            <span className="brand-icon">
+              <BrandMark />
+            </span>
+            <span>
+              Beauty<span className="brand-rose">Spot</span>
+            </span>
+          </Link>
+          <p>Демонстрационен каталог за салони и примерни резервации.</p>
+        </div>
+        <nav aria-label="Разглеждане в края на страницата">
+          <h2>Разгледай</h2>
+          <Link to="/">Салони</Link>
+          <Link to="/my-bookings">Моите часове</Link>
+          <Link to="/favorites">Любими салони</Link>
+          <Link to="/for-salons">За салони</Link>
+        </nav>
+        <nav aria-label="Правни връзки в края на страницата">
+          <h2>Информация</h2>
+          <Link to="/legal/privacy">Поверителност</Link>
+          <Link to="/legal/terms">Общи условия</Link>
+          <Link to="/legal/cookies">Бисквитки</Link>
+          <Link to="/legal/refunds">Отказ и възстановяване</Link>
+        </nav>
       </div>
-      <small>© BeautySpot</small>
+      <div className="footer-bottom">
+        <small>© BeautySpot</small>
+        <span>Пловдив · София</span>
+      </div>
     </footer>
   );
 }
