@@ -1930,13 +1930,14 @@ html {
   }
 }
 
-/* Show the full homepage photo on phones and small tablets. */
+/* Keep the full homepage photo compact on phones. */
 @media (max-width: 600px) {
   .hero-visual {
-    height: auto;
+    height: clamp(130px, 38vw, 180px);
     min-height: 0;
-    aspect-ratio: 1400 / 933;
+    aspect-ratio: auto;
     flex: none;
+    background: #193e33;
   }
   .hero-visual > img {
     position: static;
