@@ -1885,3 +1885,47 @@ html {
     max-height: calc(env(viewport-segment-height 0 0) - 20px);
   }
 }
+
+/* Keep every navigation item framed consistently in both themes. */
+.main-nav a {
+  border: 1px solid var(--line);
+}
+.main-nav a:hover,
+.main-nav a.active {
+  border-color: var(--rose);
+}
+
+@media (max-width: 600px) {
+  .hero-copy {
+    align-items: center;
+    text-align: center;
+  }
+  .hero-copy > p {
+    margin-inline: auto;
+  }
+  .owner-copy,
+  .booking-intro,
+  .profile-container > .eyebrow,
+  .profile-container > h1,
+  .profile-lead,
+  .bookings-container > .section-head,
+  .dashboard-head {
+    text-align: center;
+  }
+  .bookings-container > .section-head,
+  .dashboard-head {
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+  }
+  .owner-copy > p {
+    margin-inline: auto;
+  }
+  .profile-container > .eyebrow {
+    display: block;
+  }
+  .booking-submit {
+    position: static;
+    box-shadow: none;
+  }
+}
