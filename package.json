@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run lint && npm test && npm run build && npm run smoke",
     "smoke": "node scripts/smoke-build.mjs",
+    "test:responsive": "node scripts/check-responsive.mjs",
     "lint": "eslint .",
     "start": "node --env-file-if-exists=.env.local server/start.mjs"
   },
@@ -36,6 +37,7 @@
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "jsdom": "^31.3.0",
+    "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.77.0",

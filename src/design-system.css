@@ -1417,3 +1417,471 @@ html {
 .owner-list span {
   color: var(--muted);
 }
+
+/* Adapt to the available viewport, including folded and unfolded screens. */
+.header-inner,
+.header-actions,
+.hero-copy,
+.hero-visual,
+.city-select,
+.search-input,
+.service-action,
+.booking-item,
+.footer-inner {
+  min-width: 0;
+}
+.account-page {
+  grid-template-columns: minmax(0, 1fr);
+}
+.account-card {
+  min-width: 0;
+}
+
+.site-header {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+#root {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.header-inner {
+  padding-left: 20px;
+  padding-right: 20px;
+}
+.cookie-banner {
+  max-height: calc(100vh - 28px);
+  max-height: calc(100dvh - 28px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cookie-actions .button {
+  white-space: normal;
+}
+
+@media (max-width: 900px), (horizontal-viewport-segments: 2) {
+  .header-inner {
+    height: 66px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .main-nav {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: calc(100vh - 80px);
+    max-height: calc(100dvh - 80px - env(safe-area-inset-top, 0px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 10px max(20px, env(safe-area-inset-right, 0px)) 16px max(20px, env(safe-area-inset-left, 0px));
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    border-radius: 0 0 16px 16px;
+    box-shadow: var(--shadow-soft);
+  }
+  .main-nav.is-open {
+    display: grid;
+    gap: 4px;
+  }
+  .main-nav a {
+    padding: 12px;
+  }
+  .header-actions .menu-toggle {
+    display: grid;
+    place-items: center;
+  }
+}
+
+@media (min-width: 741px) and (max-width: 900px) {
+  .search-panel .city-select {
+    width: 190px;
+    flex-basis: 190px;
+  }
+}
+
+@media (min-width: 541px) and (max-width: 740px) {
+  .search-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .search-input {
+    grid-column: 1 / -1;
+    border-bottom: 1px solid var(--line);
+  }
+  .search-panel .field-divider {
+    display: none;
+  }
+  .city-select {
+    width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .hero-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .hero-copy {
+    padding: 25px 23px 24px;
+  }
+  .hero-visual {
+    min-height: 0;
+    height: clamp(165px, 42vw, 250px);
+  }
+  .cookie-actions {
+    grid-column: 1 / -1;
+  }
+  .cookie-actions .button {
+    flex: 1 1 110px;
+    padding: 0 8px;
+    overflow-wrap: normal;
+  }
+}
+
+/* Browsers exposing a physical hinge keep the interface in one visible pane. */
+@media (horizontal-viewport-segments: 2) {
+  #root {
+    width: env(viewport-segment-width 0 0);
+    margin-left: env(viewport-segment-left 0 0);
+  }
+  .hero-shell,
+  .detail-hero,
+  .detail-columns,
+  .booking-layout,
+  .owner-container,
+  .profile-grid,
+  .dashboard-grid,
+  .steps-band {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero-visual,
+  .detail-hero > img {
+    min-height: 0;
+    height: 200px;
+  }
+  .detail-hero > img {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .detail-title-card {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .search-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 12px;
+  }
+  .search-panel .field-divider {
+    display: none;
+  }
+  .search-panel .city-select {
+    width: 100%;
+  }
+  .salon-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  }
+  .booking-aside,
+  .booking-summary {
+    position: static;
+  }
+  .cookie-banner {
+    left: calc(env(viewport-segment-left 0 0) + env(viewport-segment-width 0 0) / 2);
+    width: calc(env(viewport-segment-width 0 0) - 20px);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cookie-actions {
+    grid-column: 1;
+    flex-wrap: wrap;
+  }
+}
+
+@media (min-width: 541px) and (max-width: 600px) {
+  .hero-shell {
+    margin-top: 14px;
+    border-radius: 20px;
+  }
+}
+
+@media (max-width: 540px) {
+  .header-inner {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .search-panel .city-select {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 310px) {
+  .header-inner .brand-icon {
+    display: none;
+  }
+  .header-inner .brand {
+    font-size: 19px;
+    letter-spacing: -0.07em;
+  }
+}
+
+/* Short landscape viewports leave the page free to scroll under the header. */
+@media (max-height: 500px) and (max-width: 1100px) {
+  .site-header {
+    position: relative;
+  }
+  html {
+    scroll-padding-top: 12px;
+  }
+}
+
+/* Large displays retain readable proportions and a bounded line length. */
+@media (min-width: 1600px) {
+  :root {
+    --page: clamp(1320px, 92vw, 3200px);
+    --wide-gutter: clamp(28px, 2vw, 64px);
+    --wide-content: calc(var(--page) - 2 * var(--wide-gutter));
+  }
+  .header-inner,
+  .section-wrap {
+    padding-left: var(--wide-gutter);
+    padding-right: var(--wide-gutter);
+  }
+  .header-inner {
+    height: clamp(78px, 5vw, 145px);
+  }
+  .brand {
+    font-size: clamp(25px, 1.65vw, 48px);
+  }
+  .brand-icon,
+  .theme-toggle {
+    width: clamp(42px, 2.8vw, 80px);
+    height: clamp(42px, 2.8vw, 80px);
+  }
+  .main-nav a,
+  .header-actions > a {
+    font-size: clamp(15px, 1.15vw, 32px);
+  }
+  .header-actions > a {
+    min-height: clamp(44px, 3vw, 84px);
+  }
+  .hero-shell {
+    width: calc(100% - 2 * var(--wide-gutter));
+    max-width: var(--wide-content);
+    min-height: clamp(406px, 26vw, 850px);
+  }
+  .hero-copy h1 {
+    font-size: clamp(70px, 4.7vw, 150px);
+  }
+  .hero-copy > p {
+    max-width: 30em;
+    font-size: clamp(16px, 1.2vw, 40px);
+  }
+  .hero-copy .text-link,
+  .section-head p,
+  .salon-place,
+  .service-peek,
+  .button,
+  .card-link,
+  .search-input input,
+  .city-select select {
+    font-size: clamp(16px, 1.1vw, 36px);
+  }
+  .hero-image-caption,
+  .photo-type,
+  .eyebrow {
+    font-size: clamp(12px, 0.8vw, 26px);
+  }
+  .search-panel {
+    max-width: calc(var(--wide-content) - 100px);
+  }
+  .search-input,
+  .city-select {
+    height: clamp(58px, 3.8vw, 115px);
+  }
+  .city-select {
+    width: clamp(220px, 15vw, 450px);
+    flex-basis: clamp(220px, 15vw, 450px);
+  }
+  .search-submit {
+    min-height: clamp(58px, 3.8vw, 115px);
+  }
+  .section-head h2 {
+    font-size: clamp(43px, 3.2vw, 100px);
+  }
+  .salon-grid {
+    gap: clamp(22px, 1.5vw, 48px);
+  }
+  .salon-photo {
+    height: clamp(245px, 17vw, 520px);
+  }
+  .salon-name {
+    font-size: clamp(23px, 1.6vw, 50px);
+  }
+  .steps-band {
+    width: calc(100% - 2 * var(--wide-gutter));
+    max-width: var(--wide-content);
+  }
+}
+
+@media (min-width: 2200px) {
+  .header-actions svg,
+  .main-nav svg {
+    width: clamp(20px, 1.2vw, 46px);
+    height: clamp(20px, 1.2vw, 46px);
+  }
+  .cookie-banner {
+    width: min(1700px, calc(100vw - 64px));
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    padding: 20px 60px 20px 20px;
+  }
+  .cookie-mark {
+    width: 56px;
+    height: 56px;
+  }
+  .cookie-copy b {
+    font-size: clamp(20px, 0.85vw, 32px);
+  }
+  .detail-container,
+  .booking-container,
+  .bookings-container,
+  .owner-container,
+  .profile-container,
+  .dashboard-container {
+    max-width: 2000px;
+  }
+  .booking-step p,
+  .booking-service-main small,
+  .booking-service-main b,
+  .booking-service > strong,
+  .summary-line,
+  .summary-line b,
+  .summary-total,
+  .summary-note,
+  .booking-info p,
+  .booking-info span,
+  .owner-form label,
+  .account-card label,
+  .profile-panel form label,
+  .step-item p,
+  .footer-inner,
+  .cookie-copy p,
+  .cookie-actions .button {
+    font-size: clamp(20px, 0.85vw, 32px);
+  }
+  .button,
+  .theme-toggle,
+  .filter-chip,
+  .card-link,
+  .time-choice {
+    min-height: clamp(48px, 2.8vw, 88px);
+  }
+}
+
+@media (pointer: coarse) {
+  .filter-chip,
+  .card-link,
+  .cookie-actions .button,
+  .time-choice {
+    min-height: 44px;
+  }
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
+@media (horizontal-viewport-segments: 2) {
+  .header-inner {
+    height: 66px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    container-type: inline-size;
+  }
+  .brand {
+    font-size: 23px;
+  }
+  .brand-icon,
+  .theme-toggle {
+    width: 44px;
+    height: 44px;
+  }
+  .header-account .profile-label {
+    display: none;
+  }
+  .header-actions > a {
+    width: 44px;
+    padding: 0;
+  }
+  .hero-shell {
+    min-height: 0;
+  }
+  .hero-copy {
+    padding: 24px;
+  }
+  .hero-copy h1 {
+    font-size: 36px;
+  }
+  .steps-grid,
+  .site-footer .footer-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cookie-banner {
+    width: calc(env(viewport-segment-width 0 0) - 20px);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @container (max-width: 340px) {
+    .brand-icon {
+      display: none;
+    }
+    .brand {
+      font-size: 19px;
+    }
+    .header-inner {
+      padding-inline: 8px;
+    }
+    .header-actions {
+      gap: 4px;
+    }
+  }
+}
+
+.salon-card :focus-visible,
+.salon-photo:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+@media (min-width: 1200px) and (hover: none) {
+  a:focus,
+  button:focus,
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: 4px solid var(--focus);
+    outline-offset: 3px;
+  }
+}
+
+/* A horizontal hinge leaves a scrollable page inside the upper pane. */
+@media (vertical-viewport-segments: 2) {
+  html,
+  body {
+    overflow: hidden;
+  }
+  #root {
+    height: env(viewport-segment-height 0 0);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .main-nav {
+    max-height: calc(env(viewport-segment-height 0 0) - 80px);
+  }
+  .cookie-banner {
+    bottom: calc(100dvh - env(viewport-segment-bottom 0 0) + 10px);
+    max-height: calc(env(viewport-segment-height 0 0) - 20px);
+  }
+}

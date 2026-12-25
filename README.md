@@ -36,6 +36,15 @@ npm run check
 
 This runs TypeScript, ESLint, automated tests and the production build. Run `npm start` after building to use the production HTTP server. Set `SITE_URL` to the real HTTPS origin at build time for public indexing. See [Deployment and recovery](docs/operations.md) for deployment requirements.
 
+To check responsive layouts in a real browser, install the Playwright browser and run
+
+```powershell
+npx playwright install chromium
+npm run test:responsive
+```
+
+The check covers public and account pages at phone, foldable, tablet, desktop and 4K viewport sizes, including landscape layouts and menu keyboard handling. Set `PLAYWRIGHT_ENGINE=webkit` or `firefox` to test another installed Playwright engine. On Windows, an installed Microsoft Edge can also be used with `PLAYWRIGHT_CHANNEL=msedge`. Browser emulation cannot replace testing on physical phones, foldables and TVs.
+
 For a hosted test deployment, follow [Vercel test hosting](docs/vercel-preview.md).
 
 ## Features and limits

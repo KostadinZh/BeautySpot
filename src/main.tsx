@@ -50,6 +50,7 @@ import { useCustomerData } from "./useCustomerData";
 import { validPassword, isAgeEligible } from "./security";
 import { LegalPage, TERMS_VERSION, PRIVACY_VERSION } from "./legal";
 import { usePageMetadata } from "./usePageMetadata";
+import { useRemoteNavigation } from "./useRemoteNavigation";
 import {
   analyticsAllowed,
   setAnalyticsConsent,
@@ -105,6 +106,7 @@ function useSalons() {
 }
 export function App() {
   usePageMetadata();
+  useRemoteNavigation();
   const [salons, setSalons] = useSalons();
   const [menuOpen, setMenuOpen] = useState(false);
   const [reminders, setReminders] = useState<boolean>(() =>
@@ -164,6 +166,7 @@ export function App() {
   }, [theme]);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
+    document.getElementById("root")?.scrollTo?.({ top: 0, behavior: "instant" });
     setMenuOpen(false);
   }, [location.pathname, location.search]);
   useEffect(() => {
@@ -342,6 +345,29 @@ function Header({
   toggleTheme: () => void;
   user: User | null;
 }) {
+  const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const compact = window.matchMedia(
+      "(max-width: 900px), (horizontal-viewport-segments: 2)",
+    );
+    const closeOnDesktop = () => {
+      if (!compact.matches) setMenuOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuButton.current?.focus();
+      }
+    };
+    compact.addEventListener("change", closeOnDesktop);
+    window.addEventListener("keydown", closeOnEscape);
+    closeOnDesktop();
+    return () => {
+      compact.removeEventListener("change", closeOnDesktop);
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [menuOpen, setMenuOpen]);
   return (
     <header className="site-header">
       <div className="header-inner">
@@ -397,6 +423,7 @@ function Header({
             {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
           </button>
           <button
+            ref={menuButton}
             className="menu-toggle"
             aria-expanded={menuOpen}
             aria-controls="main-navigation"
