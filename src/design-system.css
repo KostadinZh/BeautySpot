@@ -1930,17 +1930,30 @@ html {
   }
 }
 
-/* Keep the full homepage photo compact on phones. */
+/* Fit the photo to its frame without cutting off any part. */
 @media (max-width: 600px) {
   .hero-visual {
-    height: clamp(130px, 38vw, 180px);
+    width: min(100% - 32px, 260px);
+    height: auto;
     min-height: 0;
-    aspect-ratio: auto;
+    margin: 0 auto 16px;
     flex: none;
-    background: #193e33;
+    overflow: visible;
   }
   .hero-visual > img {
     position: static;
+    width: 100%;
+    height: auto;
     object-fit: contain;
+    border-radius: 12px;
+  }
+  .hero-image-caption {
+    position: static;
+    display: flex;
+    width: fit-content;
+    margin: 8px auto 0;
+  }
+  .main-nav.is-open {
+    justify-content: stretch;
   }
 }
